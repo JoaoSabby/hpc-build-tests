@@ -37,7 +37,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "v${duckdb_version}" --repo duckdb/duckdb --json assets --jq '.assets[].name' | grep -i "cli.*linux.*amd64"
+          gh release view "v${duckdb_version}" --repo duckdb/duckdb --json assets --jq '.assets[].name'
           gh release download "v${duckdb_version}" --repo duckdb/duckdb --pattern "duckdb_cli-linux-amd64*" --dir /tmp/cli
           cd /tmp/cli && for a in *; do case "$a" in *.zip) unzip -o "$a";; *.gz) gunzip -f "$a";; esac; done; chmod +x duckdb*; [ -e duckdb ] || mv duckdb_cli-linux-amd64 duckdb; cd "$GITHUB_WORKSPACE"
           /tmp/cli/duckdb -version

@@ -1,10 +1,11 @@
 # Teste de compilacao do DuckDB em Oracle Linux 9 com o mesmo conjunto de ferramentas do servidor HPC
 name: duckdb-hpc
 
-# Executa a cada envio para main ou manualmente
+# Executa quando o script de instalacao ou este arquivo mudam, ou manualmente
 on:
   push:
     branches: [main]
+    paths: [scripts/install_duckdb_hpc.sh, .github/workflows/duckdb.yml]
   workflow_dispatch:
 
 jobs:
