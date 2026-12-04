@@ -34,8 +34,12 @@ jobs:
 
       # Carrega cada extensao no DuckDB oficial da mesma versao (confere assinatura e versao)
       - name: Verificacao
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          curl -sfL "https://github.com/duckdb/duckdb/releases/download/v${duckdb_version}/duckdb_cli-linux-amd64.zip" -o /tmp/cli.zip && unzip -o /tmp/cli.zip -d /tmp/cli
+          gh release view "v${duckdb_version}" --repo duckdb/duckdb --json assets --jq '.assets[].name' | grep -i "cli.*linux.*amd64"
+          gh release download "v${duckdb_version}" --repo duckdb/duckdb --pattern "duckdb_cli-linux-amd64*" --dir /tmp/cli
+          cd /tmp/cli && for a in *; do case "$a" in *.zip) unzip -o "$a";; *.gz) gunzip -f "$a";; esac; done; chmod +x duckdb*; [ -e duckdb ] || mv duckdb_cli-linux-amd64 duckdb; cd "$GITHUB_WORKSPACE"
           /tmp/cli/duckdb -version
           for f in pkg/*/*.duckdb_extension; do e=$(basename "$f" .duckdb_extension); [ "$e" = cache_httpfs ] && pre="LOAD 'pkg/httpfs/httpfs.duckdb_extension';" || pre=""; /tmp/cli/duckdb -c "${pre} LOAD '${f}';" > /dev/null 2> "/tmp/${e}.err" && echo "CARREGA $e" || { echo "FALHA $e: $(head -c 200 /tmp/${e}.err)"; rm -rf "pkg/${e}"; }; done
 
