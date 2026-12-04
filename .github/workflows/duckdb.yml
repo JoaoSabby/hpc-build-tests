@@ -1,0 +1,83 @@
+# Teste de compilacao do DuckDB em Oracle Linux 9 com o mesmo conjunto de ferramentas do servidor HPC
+name: duckdb-hpc
+
+# Executa a cada envio para main ou manualmente
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    # Maquina x86-64 padrao do GitHub (4 nucleos e 16 GB em repositorio publico)
+    runs-on: ubuntu-latest
+
+    # Limite de tempo do job (minutos)
+    timeout-minutes: 360
+
+    # Conteiner Oracle Linux 9
+    container: oraclelinux:9
+
+    # Usa bash em todos os passos (necessario para source)
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      # Atualiza o sistema e instala os pacotes basicos e o gcc-toolset-16
+      - name: Sistema
+        run: |
+          dnf -y update
+          dnf -y install git tar xz unzip gzip which findutils diffutils perl binutils openssl-devel zlib-devel gcc-toolset-16
+          cat /etc/oracle-release
+          source /opt/rh/gcc-toolset-16/enable && gcc --version | head -1 && which gcc
+
+      # Instala os compiladores Intel C/C++ e Fortran pelo repositorio yum da Intel
+      - name: Intel oneAPI
+        run: |
+          printf '%s\n' '[oneAPI]' 'name=Intel oneAPI' 'baseurl=https://yum.repos.intel.com/oneapi' 'enabled=1' 'gpgcheck=1' 'repo_gpgcheck=1' 'gpgkey=https://yum.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB' > /etc/yum.repos.d/oneAPI.repo
+          dnf -y install intel-oneapi-compiler-dpcpp-cpp intel-oneapi-compiler-fortran
+          ls /opt/intel/oneapi/compiler
+          /opt/intel/oneapi/compiler/latest/bin/icpx --version | head -1
+          /opt/intel/oneapi/compiler/latest/bin/ifx --version | head -1
+
+      # Instala CMake, Ninja, ccache e Make nas versoes do servidor
+      - name: Ferramentas de compilacao
+        run: |
+          mkdir -p /opt/hpc/cmake /opt/hpc/ccache /opt/hpc/devtools/make
+          curl -sSL https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1-linux-x86_64.tar.gz | tar -xz --strip-components=1 -C /opt/hpc/cmake
+          curl -sSL -o /tmp/ninja.zip https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-linux.zip && unzip -o /tmp/ninja.zip -d /usr/bin
+          curl -sSL https://github.com/ccache/ccache/releases/download/v4.14.4/ccache-4.14.4-linux-x86_64-glibc.tar.xz | tar -xJ --strip-components=1 -C /opt/hpc/ccache
+          curl -sSL https://ftp.gnu.org/gnu/make/make-4.4.1.tar.gz | tar -xz -C /tmp && cd /tmp/make-4.4.1 && source /opt/rh/gcc-toolset-16/enable && ./configure --prefix=/opt/hpc/devtools/make/v4.4.1 > /dev/null && ./build.sh > /dev/null && ./make install > /dev/null
+          ln -sfn /opt/hpc/devtools/make/v4.4.1 /opt/hpc/devtools/make/latest
+          /opt/hpc/cmake/bin/cmake --version | head -1
+          /usr/bin/ninja --version
+          /opt/hpc/ccache/ccache --version | head -1
+          /opt/hpc/devtools/make/latest/bin/make --version | head -1
+
+      # Copia o repositorio de testes
+      - name: Codigo
+        uses: actions/checkout@v4
+
+      # Executa o script de instalacao com flags nativos e 4 processos de compilacao
+      - name: Instalacao do DuckDB
+        run: |
+          sed -e 's/-march=cascadelake -mtune=cascadelake/-march=native -mtune=native/' -e 's/^build_jobs=.*/build_jobs="4"/' scripts/install_duckdb_hpc.sh > /tmp/install_test.sh
+          mkdir -p /opt/hpc/duckdb
+          source /opt/rh/gcc-toolset-16/enable && bash /tmp/install_test.sh 2>&1 | grep -v "^#'"
+
+      # Mostra o fim dos logs em caso de falha
+      - name: Logs
+        if: always()
+        run: |
+          tail -40 /opt/hpc/duckdb/latest/configure.log || true
+          grep -n -m 20 "error" /opt/hpc/duckdb/latest/build.log || true
+          tail -40 /opt/hpc/duckdb/latest/build.log || true
+
+      # Falha o job se o executavel ou as extensoes principais nao existirem
+      - name: Verificacao
+        run: |
+          d=/opt/hpc/duckdb/latest
+          $d/bin/duckdb -version
+          ls -la $d/extensions/*/*.duckdb_extension
+          for e in quack oracle oraduck json excel; do test -e $d/extensions/$e/$e.duckdb_extension || { echo "FALTA $e"; false; }; done
