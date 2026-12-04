@@ -1,0 +1,50 @@
+# Empacota as extensoes oficiais (comunidade e nucleo) ja compiladas e assinadas para o HPC
+name: duckdb-extensions
+
+# Executa manualmente ou quando este arquivo muda
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/extensions.yml]
+
+# Permite criar a release com o pacote
+permissions:
+  contents: write
+
+jobs:
+  package:
+    # Maquina x86-64 padrao do GitHub
+    runs-on: ubuntu-latest
+
+    # Versao do DuckDB, plataforma e listas de extensoes
+    env:
+      duckdb_version: "2.0.1"
+      platform: "linux_amd64"
+      community_exts: "zipfs yaml webbed units toml system_stats stats_duck query_condition_cache pivot_table pdf panduck oracle_scanner orkidea mlpack ml miniplot minijinja markdown lance_conversion json_schema infera ggsql fuzzycomplete finetype events factorize duck_lineage dplyr dash crypto cronjob crawler compression_fs charset cardinal cache_prewarm cache_httpfs bloom behavioral nanoarrow adbc"
+      core_exts: "lance vortex httpfs"
+
+    steps:
+      # Baixa e descompacta cada extensao em <ext>/<ext>.duckdb_extension
+      - name: Download
+        run: |
+          mkdir -p pkg
+          for e in $community_exts; do curl -sfL "https://community-extensions.duckdb.org/v${duckdb_version}/${platform}/${e}.duckdb_extension.gz" -o "/tmp/${e}.gz" && mkdir -p "pkg/${e}" && gunzip -c "/tmp/${e}.gz" > "pkg/${e}/${e}.duckdb_extension" && echo "OK $e" || echo "INDISPONIVEL $e"; done
+          for e in $core_exts; do curl -sfL "https://extensions.duckdb.org/v${duckdb_version}/${platform}/${e}.duckdb_extension.gz" -o "/tmp/${e}.gz" && mkdir -p "pkg/${e}" && gunzip -c "/tmp/${e}.gz" > "pkg/${e}/${e}.duckdb_extension" && echo "OK $e" || echo "INDISPONIVEL $e"; done
+
+      # Carrega cada extensao no DuckDB oficial da mesma versao (confere assinatura e versao)
+      - name: Verificacao
+        run: |
+          curl -sfL "https://github.com/duckdb/duckdb/releases/download/v${duckdb_version}/duckdb_cli-linux-amd64.zip" -o /tmp/cli.zip && unzip -o /tmp/cli.zip -d /tmp/cli
+          /tmp/cli/duckdb -version
+          for f in pkg/*/*.duckdb_extension; do e=$(basename "$f" .duckdb_extension); [ "$e" = cache_httpfs ] && pre="LOAD 'pkg/httpfs/httpfs.duckdb_extension';" || pre=""; /tmp/cli/duckdb -c "${pre} LOAD '${f}';" > /dev/null 2> "/tmp/${e}.err" && echo "CARREGA $e" || { echo "FALHA $e: $(head -c 200 /tmp/${e}.err)"; rm -rf "pkg/${e}"; }; done
+
+      # Gera o pacote e publica como release
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar -czf "duckdb-extensions-v${duckdb_version}-${platform}.tar.gz" -C pkg .
+          ls -la duckdb-extensions-*.tar.gz
+          gh release delete "extensions-v${duckdb_version}" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create "extensions-v${duckdb_version}" "duckdb-extensions-v${duckdb_version}-${platform}.tar.gz" --repo "$GITHUB_REPOSITORY" --title "Extensoes DuckDB v${duckdb_version} (${platform})" --notes "Extensoes oficiais assinadas (comunidade e nucleo) para o DuckDB v${duckdb_version}."
