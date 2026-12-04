@@ -25,22 +25,26 @@ jobs:
       core_exts: "lance vortex httpfs"
 
     steps:
-      # Baixa e descompacta cada extensao em <ext>/<ext>.duckdb_extension
-      - name: Download
-        run: |
-          mkdir -p pkg
-          for e in $community_exts; do curl -sfL "https://community-extensions.duckdb.org/v${duckdb_version}/${platform}/${e}.duckdb_extension.gz" -o "/tmp/${e}.gz" && mkdir -p "pkg/${e}" && gunzip -c "/tmp/${e}.gz" > "pkg/${e}/${e}.duckdb_extension" && echo "OK $e" || echo "INDISPONIVEL $e"; done
-          for e in $core_exts; do curl -sfL "https://extensions.duckdb.org/v${duckdb_version}/${platform}/${e}.duckdb_extension.gz" -o "/tmp/${e}.gz" && mkdir -p "pkg/${e}" && gunzip -c "/tmp/${e}.gz" > "pkg/${e}/${e}.duckdb_extension" && echo "OK $e" || echo "INDISPONIVEL $e"; done
-
-      # Carrega cada extensao no DuckDB oficial da mesma versao (confere assinatura e versao)
-      - name: Verificacao
+      # Baixa o executavel oficial do DuckDB da mesma versao
+      - name: DuckDB oficial
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download "v${duckdb_version}" --repo duckdb/duckdb --pattern "duckdb-cli-linux-amd64.tar.gz" --dir /tmp/cli
-          tar -xzf /tmp/cli/duckdb-cli-linux-amd64.tar.gz -C /tmp/cli && ls /tmp/cli
+          tar -xzf /tmp/cli/duckdb-cli-linux-amd64.tar.gz -C /tmp/cli
           /tmp/cli/duckdb -version
-          for f in pkg/*/*.duckdb_extension; do e=$(basename "$f" .duckdb_extension); [ "$e" = cache_httpfs ] && pre="LOAD 'pkg/httpfs/httpfs.duckdb_extension';" || pre=""; /tmp/cli/duckdb -c "${pre} LOAD '${f}';" > /dev/null 2> "/tmp/${e}.err" && echo "CARREGA $e" || { echo "FALHA $e: $(head -c 200 /tmp/${e}.err)"; rm -rf "pkg/${e}"; }; done
+
+      # Instala cada extensao no diretorio pkg (layout v<versao>/<plataforma>, com metadados de origem)
+      - name: Instalacao
+        run: |
+          mkdir -p pkg
+          for e in $community_exts; do /tmp/cli/duckdb -c "SET extension_directory = 'pkg'; INSTALL ${e} FROM community;" > /dev/null 2> "/tmp/${e}.err" && echo "OK $e" || echo "INDISPONIVEL $e: $(head -c 160 /tmp/${e}.err)"; done
+          for e in $core_exts; do /tmp/cli/duckdb -c "SET extension_directory = 'pkg'; INSTALL ${e};" > /dev/null 2> "/tmp/${e}.err" && echo "OK $e" || echo "INDISPONIVEL $e: $(head -c 160 /tmp/${e}.err)"; done
+
+      # Carrega cada extensao instalada pelo nome, em processo novo (confere assinatura e versao)
+      - name: Verificacao
+        run: |
+          for f in pkg/v${duckdb_version}/${platform}/*.duckdb_extension; do e=$(basename "$f" .duckdb_extension); /tmp/cli/duckdb -c "SET extension_directory = 'pkg'; SET autoinstall_known_extensions = false; LOAD ${e};" > /dev/null 2> "/tmp/${e}.err" && echo "CARREGA $e" || { echo "FALHA $e: $(head -c 200 /tmp/${e}.err)"; rm -f "$f" "$f.info"; }; done
 
       # Gera o pacote e publica como release
       - name: Release
@@ -50,4 +54,4 @@ jobs:
           tar -czf "duckdb-extensions-v${duckdb_version}-${platform}.tar.gz" -C pkg .
           ls -la duckdb-extensions-*.tar.gz
           gh release delete "extensions-v${duckdb_version}" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
-          gh release create "extensions-v${duckdb_version}" "duckdb-extensions-v${duckdb_version}-${platform}.tar.gz" --repo "$GITHUB_REPOSITORY" --title "Extensoes DuckDB v${duckdb_version} (${platform})" --notes "Extensoes oficiais assinadas (comunidade e nucleo) para o DuckDB v${duckdb_version}."
+          gh release create "extensions-v${duckdb_version}" "duckdb-extensions-v${duckdb_version}-${platform}.tar.gz" --repo "$GITHUB_REPOSITORY" --title "Extensoes DuckDB v${duckdb_version} (${platform})" --notes "Extensoes oficiais assinadas (comunidade e nucleo) para o DuckDB v${duckdb_version}, no layout de extension_directory."
