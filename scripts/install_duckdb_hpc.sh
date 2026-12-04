@@ -239,8 +239,8 @@ git -c advice.detachedHead=false clone --depth 1 --branch "${expat_ref}" "${expa
 # Clona o minizip-ng na tag indicada
 git -c advice.detachedHead=false clone --depth 1 --branch "${minizip_ref}" "${minizip_repo}" "${deps_dir}/minizip-ng/src" && echo "Clone minizip-ng OK" || echo "ERRO no clone do minizip-ng"
 
-# Configura, compila e instala o minizip-ng estatico, so com zlib (como no vcpkg do excel)
-"${cmake_bin}" -S "${deps_dir}/minizip-ng/src" -B "${deps_dir}/minizip-ng/src/build" ${deps_cmake} -DCMAKE_C_FLAGS="${hpc_flags}" -DMZ_FETCH_LIBS=OFF -DMZ_LIB_SUFFIX=-ng -DMZ_ICONV=OFF -DMZ_ZLIB=ON -DMZ_BZIP2=OFF -DMZ_LZMA=OFF -DMZ_ZSTD=OFF -DMZ_LIBCOMP=OFF -DMZ_OPENSSL=OFF -DMZ_PKCRYPT=OFF -DMZ_WZAES=OFF 2>&1 | tee "${deps_dir}/minizip_build.log" | tail -3 && "${cmake_bin}" --build "${deps_dir}/minizip-ng/src/build" --target install 2>&1 | tee -a "${deps_dir}/minizip_build.log" | tail -3
+# Configura, compila e instala o minizip-ng estatico, so com zlib do sistema (ignora zlib-ng, como no vcpkg do excel)
+"${cmake_bin}" -S "${deps_dir}/minizip-ng/src" -B "${deps_dir}/minizip-ng/src/build" ${deps_cmake} -DCMAKE_C_FLAGS="${hpc_flags}" -DCMAKE_DISABLE_FIND_PACKAGE_ZLIBNG=ON -DMZ_FETCH_LIBS=OFF -DMZ_LIB_SUFFIX=-ng -DMZ_ICONV=OFF -DMZ_ZLIB=ON -DMZ_BZIP2=OFF -DMZ_LZMA=OFF -DMZ_ZSTD=OFF -DMZ_LIBCOMP=OFF -DMZ_OPENSSL=OFF -DMZ_PKCRYPT=OFF -DMZ_WZAES=OFF 2>&1 | tee "${deps_dir}/minizip_build.log" | tail -3 && "${cmake_bin}" --build "${deps_dir}/minizip-ng/src/build" --target install 2>&1 | tee -a "${deps_dir}/minizip_build.log" | tail -3
 
 # Confere a biblioteca do minizip-ng
 [ -e "${deps_dir}/lib/libminizip-ng.a" ] && echo "minizip-ng OK" || echo "ERRO: ver ${deps_dir}/minizip_build.log"
