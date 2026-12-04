@@ -21,8 +21,9 @@ jobs:
     env:
       duckdb_version: "2.0.1"
       platform: "linux_amd64"
-      community_exts: "zipfs yaml webbed units toml system_stats stats_duck query_condition_cache pivot_table pdf panduck oracle_scanner orkidea mlpack ml miniplot minijinja markdown lance_conversion json_schema infera ggsql fuzzycomplete finetype events factorize duck_lineage dplyr dash crypto cronjob crawler compression_fs charset cardinal cache_prewarm cache_httpfs bloom behavioral nanoarrow adbc"
-      core_exts: "lance vortex httpfs"
+      community_exts: "zipfs yaml webbed units toml system_stats stats_duck query_condition_cache pivot_table pdf panduck oracle_scanner orkidea mlpack ml miniplot markdown lance_conversion infera ggsql finetype events factorize duck_lineage dplyr dash crawler compression_fs charset cardinal cache_prewarm cache_httpfs bloom behavioral nanoarrow adbc"
+      core_exts: "lance vortex httpfs ui"
+      queryfarm_exts: "crypto cronjob fuzzycomplete json_schema minijinja"
 
     steps:
       # Baixa o executavel oficial do DuckDB da mesma versao
@@ -40,18 +41,19 @@ jobs:
           mkdir -p pkg
           for e in $community_exts; do /tmp/cli/duckdb -c "SET extension_directory = 'pkg'; INSTALL ${e} FROM community;" > /dev/null 2> "/tmp/${e}.err" && echo "OK $e" || echo "INDISPONIVEL $e: $(head -c 160 /tmp/${e}.err)"; done
           for e in $core_exts; do /tmp/cli/duckdb -c "SET extension_directory = 'pkg'; INSTALL ${e};" > /dev/null 2> "/tmp/${e}.err" && echo "OK $e" || echo "INDISPONIVEL $e: $(head -c 160 /tmp/${e}.err)"; done
+          for e in $queryfarm_exts; do /tmp/cli/duckdb -c "SET extension_directory = 'pkg'; SET allow_extension_repositories = 'allowed'; CREATE EXTENSION REPOSITORY IF NOT EXISTS query_farm WITH PREFIX 'https://duckdb-extensions.query.farm'; INSTALL ${e} FROM query_farm;" > /dev/null 2> "/tmp/${e}.err" && echo "OK $e" || echo "INDISPONIVEL $e: $(head -c 160 /tmp/${e}.err)"; done
 
       # Carrega cada extensao instalada pelo nome, em processo novo (confere assinatura e versao na origem)
       - name: Verificacao
         run: |
-          for f in pkg/v${duckdb_version}/${platform}/*.duckdb_extension; do e=$(basename "$f" .duckdb_extension); /tmp/cli/duckdb -c "SET extension_directory = 'pkg'; SET autoinstall_known_extensions = false; LOAD ${e};" > /dev/null 2> "/tmp/${e}.err" && echo "CARREGA $e" || { echo "FALHA $e: $(head -c 200 /tmp/${e}.err)"; rm -f "$f" "$f.info"; }; done
+          for f in pkg/v${duckdb_version}/${platform}/*.duckdb_extension; do e=$(basename "$f" .duckdb_extension); /tmp/cli/duckdb -c "SET extension_directory = 'pkg'; SET autoinstall_known_extensions = false; LOAD ${e};" > /dev/null 2> "/tmp/${e}.err" && echo "CARREGA $e" || echo "AVISO $e (repositorio proprio): $(head -c 200 /tmp/${e}.err)"; done
 
       # Reorganiza no padrao do HPC (<ext>/<ext>.duckdb_extension) e confere o carregamento pelo caminho
       - name: Padrao HPC
         run: |
           mkdir -p hpc
           for f in pkg/v${duckdb_version}/${platform}/*.duckdb_extension; do e=$(basename "$f" .duckdb_extension); mkdir -p "hpc/${e}" && cp "$f" "hpc/${e}/"; done
-          for f in hpc/*/*.duckdb_extension; do e=$(basename "$f" .duckdb_extension); [ "$e" = cache_httpfs ] && pre="LOAD 'hpc/httpfs/httpfs.duckdb_extension';" || pre=""; /tmp/cli/duckdb -unsigned -c "SET autoinstall_known_extensions = false; ${pre} LOAD '${f}';" > /dev/null 2> "/tmp/${e}.err" && echo "CARREGA $e" || echo "FALHA $e: $(head -c 200 /tmp/${e}.err)"; done
+          for f in hpc/*/*.duckdb_extension; do e=$(basename "$f" .duckdb_extension); [ "$e" = cache_httpfs ] && pre="LOAD 'hpc/httpfs/httpfs.duckdb_extension';" || pre=""; /tmp/cli/duckdb -unsigned -c "SET autoinstall_known_extensions = false; ${pre} LOAD '${f}';" > /dev/null 2> "/tmp/${e}.err" && echo "CARREGA $e" || { echo "FALHA $e: $(head -c 300 /tmp/${e}.err)"; rm -rf "hpc/${e}"; }; done
 
       # Gera o pacote e publica como release
       - name: Release
