@@ -19,7 +19,8 @@
 #'    na lista de processos (`ps`).
 #' 1. Os servidores escutam somente em `localhost` (HTTP sem TLS), pois os clientes rodam no
 #'    próprio servidor.
-#' 1. A pasta de dados fica fora da pasta da versão, para sobreviver a atualizações.
+#' 1. A base nativa fica em `/soft/bdq/data/ufrgs/gpc.duckdb/analytics.duckdb`; temporários,
+#'    logs e token ficam em `/opt/hpc/duckdb/data`, fora da pasta da versão.
 #'    O formato de armazenamento do DuckDB 2.0 não é lido por versões 1.x.
 #'
 #' ### Orçamento de memória (1,4 TB)
@@ -53,8 +54,11 @@ duckdb_bin="/opt/hpc/duckdb/latest/bin/duckdb"
 # Configuracao comum dos servidores
 server_sql="/opt/hpc/duckdb/config/duckdb_config_server_quack.sql"
 
-# Pasta de dados (base nativa, temporarios, logs e token); ajustar se o NVMe estiver em outro ponto
+# Pasta de temporarios, logs e token dos servidores
 data_dir="/opt/hpc/duckdb/data"
+
+# Base nativa do DuckDB servida pelo servidor qk
+qk_db="/soft/bdq/data/ufrgs/gpc.duckdb/analytics.duckdb"
 
 # Porta do servidor da base nativa (prefixo qk)
 qk_port="9494"
@@ -89,7 +93,7 @@ grep -o "TOKEN '[0-9a-f]*'" "${data_dir}/quack_token.sql"
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 # Inicia o servidor da base nativa (qk) em segundo plano
-nohup bash -c "exec -a duckdb_qk_keepalive sleep infinity | '${duckdb_bin}' -unsigned -init '${server_sql}' -cmd \"SET memory_limit = '${qk_memory}'\" -cmd \"SET temp_directory = '${data_dir}/tmp_qk'\" -cmd \".read ${data_dir}/quack_token.sql\" -cmd \"CALL quack_serve('quack:localhost:${qk_port}', secret = 'quack_hpc')\" '${data_dir}/qk.duckdb'" > "${data_dir}/qk.log" 2>&1 &
+nohup bash -c "exec -a duckdb_qk_keepalive sleep infinity | '${duckdb_bin}' -unsigned -init '${server_sql}' -cmd \"SET memory_limit = '${qk_memory}'\" -cmd \"SET temp_directory = '${data_dir}/tmp_qk'\" -cmd \".read ${data_dir}/quack_token.sql\" -cmd \"CALL quack_serve('quack:localhost:${qk_port}', secret = 'quack_hpc')\" '${qk_db}'" > "${data_dir}/qk.log" 2>&1 &
 
 # Inicia o servidor da base em memoria (im) em segundo plano
 nohup bash -c "exec -a duckdb_im_keepalive sleep infinity | '${duckdb_bin}' -unsigned -init '${server_sql}' -cmd \"SET memory_limit = '${im_memory}'\" -cmd \"SET temp_directory = '${data_dir}/tmp_im'\" -cmd \".read ${data_dir}/quack_token.sql\" -cmd \"CALL quack_serve('quack:localhost:${im_port}', secret = 'quack_hpc')\"" > "${data_dir}/im.log" 2>&1 &

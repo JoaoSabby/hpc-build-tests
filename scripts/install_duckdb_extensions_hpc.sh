@@ -25,11 +25,15 @@
 #'
 #' ### Extensões fora do pacote (v2.0.1)
 #'
-#' 1. Sem binário publicado para a versão: `toml`, `ggsql`, `events`, `dash`, `charset`,
-#'    `bloom` e `units`.
-#' 1. Recusam carregar a partir do repositório da comunidade no DuckDB 2.0 (distribuídas
-#'    por outro repositório): `cronjob`, `crypto`, `fuzzycomplete`, `json_schema` e
-#'    `minijinja`.
+#' 1. Sem binário publicado para a versão: `toml`, `ggsql`, `events`, `dash` e `bloom`.
+#' 1. `charset` e `units` existem só para a v2.0.0 e não carregam na v2.0.1.
+#'
+#' ### Origem especial
+#'
+#' 1. `cronjob`, `crypto`, `fuzzycomplete`, `json_schema` e `minijinja` vêm do repositório
+#'    Query.Farm (`https://duckdb-extensions.query.farm`), que as distribui no DuckDB 2.0.
+#' 1. `ui` carrega, mas baixa a interface web da internet ao abrir; no servidor isolado
+#'    a interface não abre.
 #'
 #' @references
 #' - DuckDB, Extensions Overview: https://duckdb.org/docs/2.0/extensions/overview
@@ -67,7 +71,7 @@ pkg_url="https://github.com/JoaoSabby/hpc-build-tests/releases/download/extensio
 # DOWNLOAD
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-# Baixa o pacote (cerca de 570 MB) para a pasta das extensoes
+# Baixa o pacote (cerca de 630 MB) para a pasta das extensoes
 curl -fL --progress-bar -o "${ext_dir}/oficiais.tar.gz" "${pkg_url}" && echo "Download OK" || echo "ERRO no download; sem acesso a releases do GitHub, baixe o arquivo no navegador e copie para ${ext_dir}/oficiais.tar.gz"
 
 # ──────────────────────────────────────────────────────────────────────────────────────────────────

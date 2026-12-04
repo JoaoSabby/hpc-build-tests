@@ -11,7 +11,7 @@
 #'
 #' | Prefixo no cliente | Porta | Banco servido |
 #' | :--- | :--- | :--- |
-#' | `qk` | 9494 | arquivo nativo `qk.duckdb` |
+#' | `qk` | 9494 | base nativa `/soft/bdq/data/ufrgs/gpc.duckdb/analytics.duckdb` |
 #' | `im` | 9496 | banco em memória (`:memory:`) |
 #'
 #' ### Decisões
