@@ -24,7 +24,8 @@
 #'    OLAP; use `ORDER BY` quando a ordem importar.
 #' 1. `autoinstall_known_extensions = false`: o servidor não tenta baixar extensões da
 #'    internet; `quack`, `parquet`, `json`, `excel`, `fts` e `encodings` já estão ligadas
-#'    ao executável.
+#'    ao executável; as demais extensões oficiais assinadas ficam em `extension_directory`
+#'    (`/opt/hpc/duckdb/latest/extensions/community`) e carregam com `LOAD <nome>`.
 #'
 #' @references
 #' - DuckDB, Configuration: https://duckdb.org/docs/2.0/configuration/overview
@@ -48,6 +49,9 @@ SET preserve_insertion_order = false;
 
 -- Impede tentativas de download de extensoes
 SET autoinstall_known_extensions = false;
+
+-- Pasta das extensoes oficiais assinadas (demais extensoes carregadas com LOAD <nome>)
+SET extension_directory = '/opt/hpc/duckdb/latest/extensions/community';
 
 -- Desativa a barra de progresso (processo sem terminal)
 SET enable_progress_bar = false;

@@ -57,6 +57,9 @@
 #' 1. `SESSIONS 16` em `ora_bulk` e `ora_connection_limit = 16`: limita as sessões Oracle
 #'    abertas por consulta; o OraDuck abriria uma sessão por thread (48). A gravação com
 #'    `COPY ... (FORMAT ORADUCK)` segue `SET threads`.
+#' 1. `extension_directory` aponta para as extensões oficiais assinadas instaladas por
+#'    `install_duckdb_extensions_hpc.sh` (`httpfs`, `lance`, `vortex`, `zipfs`, `pdf`, `ml`
+#'    etc.), carregadas com `LOAD <nome>`.
 #' 1. `ATTACH IF NOT EXISTS`: o script pode ser executado de novo na mesma conexão.
 #' 1. Consultas pesadas em uma única base remota rendem mais quando executadas no
 #'    servidor, por exemplo `FROM qk.query('SELECT ...')`; junções entre `qk`, `im` e
@@ -95,6 +98,9 @@ SET preserve_insertion_order = false;
 
 -- Impede tentativas de download de extensoes (servidor sem acesso a internet)
 SET autoinstall_known_extensions = false;
+
+-- Pasta das extensoes oficiais assinadas (demais extensoes carregadas com LOAD <nome>)
+SET extension_directory = '/opt/hpc/duckdb/latest/extensions/community';
 
 -- Desativa a barra de progresso no console do cliente
 SET enable_progress_bar = false;
