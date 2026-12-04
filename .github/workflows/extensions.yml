@@ -52,7 +52,8 @@ jobs:
       - name: Padrao HPC
         run: |
           mkdir -p hpc
-          for f in pkg/v${duckdb_version}/${platform}/*.duckdb_extension; do e=$(basename "$f" .duckdb_extension); mkdir -p "hpc/${e}" && cp "$f" "hpc/${e}/"; done
+          find pkg -name "*.duckdb_extension"
+          for f in $(find pkg -name "*.duckdb_extension"); do e=$(basename "$f" .duckdb_extension); mkdir -p "hpc/${e}" && cp "$f" "hpc/${e}/"; done
           for f in hpc/*/*.duckdb_extension; do e=$(basename "$f" .duckdb_extension); [ "$e" = cache_httpfs ] && pre="LOAD 'hpc/httpfs/httpfs.duckdb_extension';" || pre=""; /tmp/cli/duckdb -unsigned -c "SET autoinstall_known_extensions = false; ${pre} LOAD '${f}';" > /dev/null 2> "/tmp/${e}.err" && echo "CARREGA $e" || { echo "FALHA $e: $(head -c 300 /tmp/${e}.err)"; rm -rf "hpc/${e}"; }; done
 
       # Gera o pacote e publica como release
