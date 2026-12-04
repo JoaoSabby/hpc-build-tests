@@ -12,16 +12,16 @@
 #' ### Por que não compilar estas extensões
 #'
 #' 1. Várias são escritas em Rust e baixam dependências do crates.io, inacessível no servidor.
-#' 1. São binários oficiais assinados: carregam sem `allow_unsigned_extensions`.
+#' 1. São binários oficiais, conferidos (assinatura e versão) no workflow antes do
+#'    empacotamento.
 #'
-#' ### Por que não ficam em `extensions/<ext>/`
+#' ### Local de instalação
 #'
-#' O DuckDB 2.0 confere a assinatura de uma extensão da comunidade com a chave do
-#' repositório de origem, registrada no arquivo `.info` gravado pelo `INSTALL`. Carregada
-#' pelo caminho do arquivo, sem esse metadado, a extensão é recusada. Por isso o pacote
-#' mantém o layout de `extension_directory` em
-#' `/opt/hpc/duckdb/v<versão>/extensions/community/v<versão>/linux_amd64/` e as sessões
-#' usam `SET extension_directory` e `LOAD <nome>`.
+#' Cada extensão fica em `/opt/hpc/duckdb/v<versão>/extensions/<ext>/<ext>.duckdb_extension`,
+#' junto das compiladas, e é carregada pelo caminho com `LOAD`. O DuckDB 2.0 só aceita a
+#' assinatura de uma extensão da comunidade com o registro do repositório de origem, que
+#' não existe na carga pelo caminho; por isso a carga exige `allow_unsigned_extensions`
+#' (`-unsigned` no executável), a mesma opção já exigida pelas extensões compiladas.
 #'
 #' ### Extensões fora do pacote (v2.0.1)
 #'
@@ -54,11 +54,11 @@ ver_dir="/opt/hpc/duckdb/v${duckdb_version}"
 # Executavel do DuckDB compilado
 duckdb_bin="${ver_dir}/bin/duckdb"
 
+# Pasta das extensoes da versao
+ext_dir="${ver_dir}/extensions"
+
 # Pacote das extensoes na release do repositorio de testes
 pkg_url="https://github.com/JoaoSabby/hpc-build-tests/releases/download/extensions-v${duckdb_version}/duckdb-extensions-v${duckdb_version}-linux_amd64.tar.gz"
-
-# Pasta das extensoes oficiais (layout de extension_directory)
-community_dir="${ver_dir}/extensions/community"
 
 # Confere se o executavel existe
 [ -e "${duckdb_bin}" ] && echo "OK: ${duckdb_bin}" || echo "ERRO: ${duckdb_bin}"
@@ -67,27 +67,24 @@ community_dir="${ver_dir}/extensions/community"
 # DOWNLOAD
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-# Baixa o pacote (cerca de 570 MB) para a pasta da versao
-curl -fL --progress-bar -o "${ver_dir}/extensions/community.tar.gz" "${pkg_url}" && echo "Download OK" || echo "ERRO no download; sem acesso a releases do GitHub, baixe o arquivo no navegador e copie para ${ver_dir}/extensions/community.tar.gz"
+# Baixa o pacote (cerca de 570 MB) para a pasta das extensoes
+curl -fL --progress-bar -o "${ext_dir}/oficiais.tar.gz" "${pkg_url}" && echo "Download OK" || echo "ERRO no download; sem acesso a releases do GitHub, baixe o arquivo no navegador e copie para ${ext_dir}/oficiais.tar.gz"
 
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 # INSTALACAO
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-# Cria a pasta e extrai o pacote
-mkdir -p "${community_dir}" && tar -xzf "${ver_dir}/extensions/community.tar.gz" -C "${community_dir}" && echo "Extracao OK" || echo "ERRO na extracao"
-
-# Lista as extensoes instaladas
-ls "${community_dir}/v${duckdb_version}/linux_amd64" | grep -v "\.info$"
+# Extrai cada extensao em extensions/<ext>/<ext>.duckdb_extension (nao sobrescreve as compiladas)
+tar -xzf "${ext_dir}/oficiais.tar.gz" -C "${ext_dir}" --skip-old-files && echo "Extracao OK" || echo "ERRO na extracao"
 
 # Remove o pacote baixado
-rm -f "${ver_dir}/extensions/community.tar.gz"
+rm -f "${ext_dir}/oficiais.tar.gz"
 
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 # VERIFICACAO
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-# Carrega cada extensao pelo nome no DuckDB compilado e mostra CARREGA ou FALHA
-for file in "${community_dir}/v${duckdb_version}/linux_amd64"/*.duckdb_extension; do ext=$(basename "${file}" .duckdb_extension); "${duckdb_bin}" -c "SET extension_directory = '${community_dir}'; SET autoinstall_known_extensions = false; LOAD ${ext};" > /dev/null 2> /tmp/duckdb_ext_err.txt && echo "CARREGA ${ext}" || echo "FALHA ${ext}: $(head -c 160 /tmp/duckdb_ext_err.txt)"; done
+# Carrega cada extensao pelo caminho no DuckDB compilado e mostra CARREGA ou FALHA
+for file in "${ext_dir}"/*/*.duckdb_extension; do ext=$(basename "${file}" .duckdb_extension); [ "${ext}" = cache_httpfs ] && pre="LOAD '${ext_dir}/httpfs/httpfs.duckdb_extension';" || pre=""; "${duckdb_bin}" -unsigned -c "SET autoinstall_known_extensions = false; ${pre} LOAD '${file}';" > /dev/null 2> /tmp/duckdb_ext_err.txt && echo "CARREGA ${ext}" || echo "FALHA ${ext}: $(head -c 160 /tmp/duckdb_ext_err.txt)"; done
 
 ## end

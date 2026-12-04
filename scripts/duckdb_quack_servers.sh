@@ -89,10 +89,10 @@ grep -o "TOKEN '[0-9a-f]*'" "${data_dir}/quack_token.sql"
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 # Inicia o servidor da base nativa (qk) em segundo plano
-nohup bash -c "exec -a duckdb_qk_keepalive sleep infinity | '${duckdb_bin}' -init '${server_sql}' -cmd \"SET memory_limit = '${qk_memory}'\" -cmd \"SET temp_directory = '${data_dir}/tmp_qk'\" -cmd \".read ${data_dir}/quack_token.sql\" -cmd \"CALL quack_serve('quack:localhost:${qk_port}', secret = 'quack_hpc')\" '${data_dir}/qk.duckdb'" > "${data_dir}/qk.log" 2>&1 &
+nohup bash -c "exec -a duckdb_qk_keepalive sleep infinity | '${duckdb_bin}' -unsigned -init '${server_sql}' -cmd \"SET memory_limit = '${qk_memory}'\" -cmd \"SET temp_directory = '${data_dir}/tmp_qk'\" -cmd \".read ${data_dir}/quack_token.sql\" -cmd \"CALL quack_serve('quack:localhost:${qk_port}', secret = 'quack_hpc')\" '${data_dir}/qk.duckdb'" > "${data_dir}/qk.log" 2>&1 &
 
 # Inicia o servidor da base em memoria (im) em segundo plano
-nohup bash -c "exec -a duckdb_im_keepalive sleep infinity | '${duckdb_bin}' -init '${server_sql}' -cmd \"SET memory_limit = '${im_memory}'\" -cmd \"SET temp_directory = '${data_dir}/tmp_im'\" -cmd \".read ${data_dir}/quack_token.sql\" -cmd \"CALL quack_serve('quack:localhost:${im_port}', secret = 'quack_hpc')\"" > "${data_dir}/im.log" 2>&1 &
+nohup bash -c "exec -a duckdb_im_keepalive sleep infinity | '${duckdb_bin}' -unsigned -init '${server_sql}' -cmd \"SET memory_limit = '${im_memory}'\" -cmd \"SET temp_directory = '${data_dir}/tmp_im'\" -cmd \".read ${data_dir}/quack_token.sql\" -cmd \"CALL quack_serve('quack:localhost:${im_port}', secret = 'quack_hpc')\"" > "${data_dir}/im.log" 2>&1 &
 
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 # STATUS
