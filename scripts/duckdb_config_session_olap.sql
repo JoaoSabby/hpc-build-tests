@@ -4,18 +4,26 @@
 #' @description
 #' Configura a sessão DuckDB aberta pela linguagem cliente, carrega as extensões
 #' compiladas no HPC e anexa as quatro bases dos projetos: `qk` (base nativa no servidor
-#' Quack da porta 9494), `im` (base em memória no servidor Quack da porta 9496), `ora`
+#' Quack da porta 9494), `im` (base em memória no servidor Quack da porta 9696), `ora`
 #' (Oracle pela extensão `oracle`) e `ora_bulk` (Oracle pela extensão `oraduck`, leitura
 #' paralela e carga em direct path).
 #'
 #' @details
 #' ### Uso
 #'
-#' A conexão precisa aceitar extensões não assinadas (compiladas localmente). Essa opção só
-#' é aceita na criação da base, por isso fica na conexão e não neste arquivo:
+#' Três itens vêm do processo cliente, pois o SQL não lê variáveis de ambiente: a aceitação
+#' de extensões não assinadas e a pasta temporária (só aceitas na criação da base) e o
+#' token Quack (`DUCKDB_QUACK_TOKEN`), passado em uma variável DuckDB que o script apaga
+#' depois de criar o segredo. `tempdir()` do R fica dentro de `$TMPDIR` e é exclusivo da
+#' sessão:
 #'
 #' ```r
-#' con <- DBI::dbConnect(duckdb::duckdb(config = list(allow_unsigned_extensions = "true")))
+#' con <- DBI::dbConnect(duckdb::duckdb(config = list(
+#'   allow_unsigned_extensions = "true",
+#'   temp_directory = file.path(tempdir(), "duckdb")
+#' )))
+#' DBI::dbExecute(con, paste0("SET VARIABLE quack_token = ",
+#'   DBI::dbQuoteString(con, Sys.getenv("DUCKDB_QUACK_TOKEN"))))
 #' DBI::dbExecute(con, paste(readLines(sql_file), collapse = "\n"))
 #' ```
 #'
@@ -25,17 +33,17 @@
 #'    (`SELECT version()`); extensões C++ só carregam na versão exata.
 #' 1. `TNS_ADMIN=/opt/hpc/oracle` e o Oracle Instant Client (19 ou superior) em
 #'    `LD_LIBRARY_PATH`, definidos antes de iniciar o processo.
+#' 1. `DUCKDB_QUACK_TOKEN` definida (a partir de `/opt/hpc/oracle/secrets.env`).
 #' 1. Servidores Quack ativos (`duckdb_quack_servers.sh`).
-#' 1. Segredos persistentes criados uma vez por usuário (ver abaixo).
+#' 1. Segredos Oracle persistentes criados uma vez por usuário (ver abaixo).
 #'
-#' ### Segredos persistentes (uma vez por usuário)
+#' ### Segredos Oracle persistentes (uma vez por usuário)
 #'
 #' Credenciais não ficam neste arquivo. Cada usuário cria, uma única vez, em uma sessão já
-#' configurada por este script, os três segredos abaixo. O DuckDB os grava em
+#' configurada por este script, os dois segredos abaixo. O DuckDB os grava em
 #' `~/.duckdb/stored_secrets`, sem criptografia, legíveis somente pelo usuário.
 #'
 #' ```sql
-#' CREATE PERSISTENT SECRET quack_hpc (TYPE quack, TOKEN '<token>', SCOPE 'quack:localhost');
 #' CREATE PERSISTENT SECRET ora_secret (TYPE oracle, user '<usuario>', password '<senha>',
 #'     connectString 'BDQDBD');
 #' CREATE PERSISTENT SECRET ora_bulk_secret (TYPE oraduck, USER '<usuario>',
@@ -44,7 +52,6 @@
 #'
 #' O alias `BDQDBD` é resolvido pelo `tnsnames.ora` de `TNS_ADMIN`; o `sqlnet.ora` atual
 #' usa `NAMES.DIRECTORY_PATH = (TNSNAMES)`, que não aceita Easy Connect (`host:porta/serviço`).
-#' O token Quack é exibido por `duckdb_quack_servers.sh` (seção PREPARACAO).
 #'
 #' ### Decisões
 #'
@@ -52,7 +59,7 @@
 #'    de prioridade: `quack`, `oracle`, `oraduck`, `parquet`, `json` e `excel`. `fts` e
 #'    `encodings` estão instaladas e ficam comentadas.
 #' 1. `pin_threads = 'off'`: servidores Quack e sessões R dividem a mesma máquina.
-#' 1. `memory_limit = '192GB'`: fatia das sessões R no orçamento de 1,4 TB (ver
+#' 1. `memory_limit = '256GB'`: fatia das sessões R no orçamento de 1,6 TB (ver
 #'    `duckdb_quack_servers.sh`).
 #' 1. `SESSIONS 16` em `ora_bulk` e `ora_connection_limit = 16`: limita as sessões Oracle
 #'    abertas por consulta; o OraDuck abriria uma sessão por thread (48). A gravação com
@@ -88,7 +95,7 @@
 SET threads = 48;
 
 -- Fatia de memoria das sessoes cliente
-SET memory_limit = '192GB';
+SET memory_limit = '256GB';
 
 -- Desativa a fixacao de threads em nucleos (varios processos DuckDB na mesma maquina)
 SET pin_threads = 'off';
@@ -144,11 +151,17 @@ SET ora_connection_limit = 16;
 -- BASES ANEXADAS
 -- ─────────────────────────────────────────────────────────────────────────────────────────────────
 
--- Base nativa do DuckDB no servidor Quack (segredo quack_hpc pelo escopo quack:localhost)
+-- Segredo Quack com o token recebido do processo cliente (escopo dos dois servidores)
+CREATE OR REPLACE SECRET quack_hpc (TYPE quack, TOKEN getvariable('quack_token'), SCOPE 'quack:localhost');
+
+-- Apaga a variavel com o token
+RESET VARIABLE quack_token;
+
+-- Base nativa do DuckDB no servidor Quack
 ATTACH IF NOT EXISTS 'quack:localhost:9494' AS qk (TYPE quack);
 
 -- Base em memoria no servidor Quack
-ATTACH IF NOT EXISTS 'quack:localhost:9496' AS im (TYPE quack);
+ATTACH IF NOT EXISTS 'quack:localhost:9696' AS im (TYPE quack);
 
 -- Oracle pela extensao oracle, com todos os esquemas visiveis ao usuario
 ATTACH IF NOT EXISTS '' AS ora (TYPE oracle, SECRET ora_secret, PRIVILEGE_LEVEL 'all');
