@@ -37,6 +37,10 @@
 #' 1. `DUCKDB_OPTIMIZATION_PROFILE=NONE` impede que o CMake do DuckDB acrescente
 #'    `-march=x86-64-v3` (motor) ou `-march=x86-64-v2` (extensões) depois dos flags HPC,
 #'    o que anularia `-march=cascadelake`.
+#' 1. O CMake do DuckDB só reconhece os compiladores GNU e Clang e recusa o `icx`/`icpx`
+#'    (identificado como `IntelLLVM`) com `EXTENSION static build is only intended for
+#'    Linux and Windows on MVSC`. O script inclui `IntelLLVM` nessas verificações, pois o
+#'    compilador Intel é baseado no Clang.
 #' 1. A extensão `oracle` (tag `v2.0.4`, feita para o DuckDB v2.0.0) recebe um `#include`
 #'    ausente em `oracle_storage.cpp`; sem ele, a compilação contra o v2.0.1 falha com
 #'    `incomplete type 'duckdb::OracleTransaction'`.
@@ -174,6 +178,9 @@ ln -sfn "${ver_dir}" "${app_dir}/latest" && ls -l "${app_dir}/latest"
 
 # Clona o DuckDB na tag da versao
 git -c advice.detachedHead=false clone --depth 1 --branch "v${duckdb_version}" "${duckdb_repo}" "${ver_dir}/src" && echo "Clone DuckDB OK" || echo "ERRO no clone do DuckDB"
+
+# Faz o CMake do DuckDB tratar o icx/icpx (IntelLLVM) como Clang, base do compilador Intel
+sed -i -E 's/MATCHES "Clang\$"/MATCHES "Clang$|IntelLLVM"/g; s/MATCHES "GNU\|Clang"/MATCHES "GNU|Clang|IntelLLVM"/g; s/MATCHES "Clang"\)/MATCHES "Clang|IntelLLVM")/g' "${ver_dir}/src/CMakeLists.txt" "${ver_dir}/src/extension/extension_build_tools.cmake" "${ver_dir}/src/third_party/re2/CMakeLists.txt" && grep -c "IntelLLVM" "${ver_dir}/src/CMakeLists.txt" "${ver_dir}/src/extension/extension_build_tools.cmake"
 
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 # EXTENSOES OFICIAIS
