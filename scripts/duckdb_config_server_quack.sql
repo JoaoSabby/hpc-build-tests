@@ -4,7 +4,7 @@
 #' @description
 #' Configura a sessão de um processo `duckdb` que atua como servidor Quack no HPC. É lido
 #' pelo executável com `-init` antes dos comandos específicos de cada servidor, enviados
-#' por `duckdb_quack_servers.sh` (limite de memória, pasta temporária, token e porta).
+#' por `duckdb_server_startup.sh` (limite de memória, pasta temporária, token e porta).
 #'
 #' @details
 #' ### Servidores que usam este arquivo

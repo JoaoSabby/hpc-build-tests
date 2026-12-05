@@ -34,7 +34,7 @@
 #' 1. `TNS_ADMIN=/opt/hpc/oracle` e o Oracle Instant Client (19 ou superior) em
 #'    `LD_LIBRARY_PATH`, definidos antes de iniciar o processo.
 #' 1. `DUCKDB_QUACK_TOKEN` definida (a partir de `/opt/hpc/oracle/secrets.env`).
-#' 1. Servidores Quack ativos (`duckdb_quack_servers.sh`).
+#' 1. Servidores Quack ativos (`duckdb_server_startup.sh`).
 #' 1. Segredos Oracle persistentes criados uma vez por usuário (ver abaixo).
 #'
 #' ### Segredos Oracle persistentes (uma vez por usuário)
@@ -60,7 +60,7 @@
 #'    `encodings` estão instaladas e ficam comentadas.
 #' 1. `pin_threads = 'off'`: servidores Quack e sessões R dividem a mesma máquina.
 #' 1. `memory_limit = '256GB'`: fatia das sessões R no orçamento de 1,6 TB (ver
-#'    `duckdb_quack_servers.sh`).
+#'    `duckdb_server_startup.sh`).
 #' 1. `SESSIONS 16` em `ora_bulk` e `ora_connection_limit = 16`: limita as sessões Oracle
 #'    abertas por consulta; o OraDuck abriria uma sessão por thread (48). A gravação com
 #'    `COPY ... (FORMAT ORADUCK)` segue `SET threads`.
