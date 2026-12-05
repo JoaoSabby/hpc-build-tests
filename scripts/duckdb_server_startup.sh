@@ -35,9 +35,9 @@
 #'
 #' | Processo | `memory_limit` |
 #' | :--- | :--- |
-#' | servidor `qk` | 512 GB |
-#' | servidor `im` | 1024 GB |
-#' | sessões R (`duckdb_client_startup.sql`) | 256 GB |
+#' | servidor `qk` | 32% (cerca de 512 GB) |
+#' | servidor `im` | 64% (cerca de 1024 GB) |
+#' | sessões cliente (`duckdb_client_startup.sql`) | 16% (cerca de 256 GB) |
 #'
 #' @references
 #' - DuckDB, Quack Remote Protocol: https://duckdb.org/docs/2.0/quack/overview

@@ -75,8 +75,8 @@ export HPC_DUCKDB_QK_DATABASE_LOB=""
 # Porta do servidor qk
 export HPC_DUCKDB_QK_PORT="9494"
 
-# Limite de memoria do servidor qk
-export HPC_DUCKDB_QK_MEMORY_LIMIT="512GB"
+# Limite de memoria do servidor qk (percentual da RAM)
+export HPC_DUCKDB_QK_MEMORY_LIMIT="32%"
 
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 # SERVIDOR IM (BASE EM MEMORIA)
@@ -85,7 +85,7 @@ export HPC_DUCKDB_QK_MEMORY_LIMIT="512GB"
 # Porta do servidor im
 export HPC_DUCKDB_IM_PORT="9696"
 
-# Limite de memoria do servidor im
-export HPC_DUCKDB_IM_MEMORY_LIMIT="1024GB"
+# Limite de memoria do servidor im (percentual da RAM)
+export HPC_DUCKDB_IM_MEMORY_LIMIT="64%"
 
 ## end
