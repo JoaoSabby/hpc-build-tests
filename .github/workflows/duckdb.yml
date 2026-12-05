@@ -45,14 +45,14 @@ jobs:
       # Instala CMake, Ninja, ccache e Make nas versoes do servidor
       - name: Ferramentas de compilacao
         run: |
-          mkdir -p /opt/hpc/cmake /opt/hpc/ccache /opt/hpc/devtools/make
-          curl -sSL https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1-linux-x86_64.tar.gz | tar -xz --strip-components=1 -C /opt/hpc/cmake
-          curl -sSL -o /tmp/ninja.zip https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-linux.zip && unzip -o /tmp/ninja.zip -d /usr/bin
+          mkdir -p /opt/hpc/cmake/latest /opt/hpc/ninja/latest/bin /opt/hpc/ccache /opt/hpc/devtools/make
+          curl -sSL https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1-linux-x86_64.tar.gz | tar -xz --strip-components=1 -C /opt/hpc/cmake/latest
+          curl -sSL -o /tmp/ninja.zip https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-linux.zip && unzip -o /tmp/ninja.zip -d /opt/hpc/ninja/latest/bin
           curl -sSL https://github.com/ccache/ccache/releases/download/v4.14.4/ccache-4.14.4-linux-x86_64-glibc.tar.xz | tar -xJ --strip-components=1 -C /opt/hpc/ccache
           curl -sSL https://ftp.gnu.org/gnu/make/make-4.4.1.tar.gz | tar -xz -C /tmp && cd /tmp/make-4.4.1 && source /opt/rh/gcc-toolset-16/enable && ./configure --prefix=/opt/hpc/devtools/make/v4.4.1 > /dev/null && ./build.sh > /dev/null && ./make install > /dev/null
           ln -sfn /opt/hpc/devtools/make/v4.4.1 /opt/hpc/devtools/make/latest
-          /opt/hpc/cmake/bin/cmake --version | head -1
-          /usr/bin/ninja --version
+          /opt/hpc/cmake/latest/bin/cmake --version | head -1
+          /opt/hpc/ninja/latest/bin/ninja --version
           /opt/hpc/ccache/ccache --version | head -1
           /opt/hpc/devtools/make/latest/bin/make --version | head -1
 

@@ -121,10 +121,10 @@ c_compiler="${intel_dir}/bin/icx"
 cxx_compiler="${intel_dir}/bin/icpx"
 
 # Executavel do CMake
-cmake_bin="/opt/hpc/cmake/bin/cmake"
+cmake_bin="/opt/hpc/cmake/latest/bin/cmake"
 
 # Executavel do Ninja
-ninja_bin="/usr/bin/ninja"
+ninja_bin="/opt/hpc/ninja/latest/bin/ninja"
 
 # Flags HPC de C e C++ para Cascade Lake
 hpc_flags="-O3 -march=cascadelake -mtune=cascadelake -fPIC -pipe -D_GNU_SOURCE -DNDEBUG -fno-math-errno -fstrict-aliasing -funroll-loops -fno-semantic-interposition -fp-model=precise -qopt-dynamic-align -fvec-peel-loops -fvec-remainder-loops -qopt-streaming-stores=auto"
