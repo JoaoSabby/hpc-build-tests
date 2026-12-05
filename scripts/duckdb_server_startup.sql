@@ -1,52 +1,54 @@
---' @title Configuração dos servidores Quack do DuckDB (bases qk e im)
---'
---' @description
---' Configura a sessão de cada processo `duckdb` que publica uma base pelo protocolo Quack
---' no HPC: a base nativa (`qk`, porta 9494) e a base em memória (`im`, porta 9696). Define
---' recursos, temporários e cache e carrega todas as extensões instaladas, pois as consultas
---' enviadas pelos clientes às bases `qk` e `im` são executadas neste processo.
---'
---' @details
---' ### Uso
---'
---' Lido por `duckdb_server_startup.sh` com `-init`, antes de `quack_serve`. O executável
---' é iniciado com `-unsigned`. Variáveis de ambiente lidas com `getenv` (função do
---' executável `duckdb`):
---'
---' | Variável | Conteúdo |
---' | :--- | :--- |
---' | `DUCKDB_THREADS_LIMIT` | threads do processo (48, núcleos físicos) |
---' | `DUCKDB_MEMORY_LIMIT` | memória do processo (`512GB` em `qk`, `1024GB` em `im`) |
---' | `TMPDIR` | raiz dos temporários; cada processo usa uma subpasta própria (`uuid`) |
---'
---' ### Base padrão
---'
---' Neste processo, um nome sem prefixo usa a base aberta pelo servidor: o arquivo
---' `analytics.duckdb` no servidor `qk` e a base em memória no servidor `im`. Os prefixos
---' `qk` e `im` existem somente nos clientes, definidos no `ATTACH`.
---'
---' ### Decisões
---'
---' 1. `pin_threads = 'off'`: dois servidores e as sessões cliente dividem a máquina; com
---'    96 threads lógicas o padrão `auto` fixaria todos nos mesmos núcleos.
---' 1. `max_temp_directory_size = '45GB'`: os dois servidores dividem o tmpfs de 100 GB.
---' 1. `checkpoint_threshold = '256MiB'`: agrupa mais alterações no WAL em cargas mensais.
---' 1. `quack_server_stream_buffer_bytes = 1 GiB` por fluxo (padrão 256 MiB): resultados
---'    grandes em `localhost`; o limite da extensão é um quarto de `memory_limit`.
---' 1. Extensões não carregadas: `oracle`, `oraduck`, `oracle_scanner` e `orkidea` (o
---'    acesso ao Oracle fica nos clientes), `ui` (interface baixada da internet) e
---'    `autocomplete` e `fuzzycomplete` (autocompletar do terminal interativo).
---'
---' @references
---' - DuckDB, Configuration: https://duckdb.org/docs/2.0/configuration/overview
---' - DuckDB, Quack Remote Protocol: https://duckdb.org/docs/2.0/quack/overview
---' - DuckDB, Performance Guide: https://duckdb.org/docs/2.0/guides/performance/overview
---' - DuckDB Community Extensions: https://duckdb.org/community_extensions/
---'
---' @md
---'
---' @author
---' {{< include /docs/authors.qmd >}}
+/*
+#' @title Configuração dos servidores Quack do DuckDB (bases qk e im)
+#'
+#' @description
+#' Configura a sessão de cada processo `duckdb` que publica uma base pelo protocolo Quack
+#' no HPC: a base nativa (`qk`, porta 9494) e a base em memória (`im`, porta 9696). Define
+#' recursos, temporários e cache e carrega todas as extensões instaladas, pois as consultas
+#' enviadas pelos clientes às bases `qk` e `im` são executadas neste processo.
+#'
+#' @details
+#' ### Uso
+#'
+#' Lido por `duckdb_server_startup.sh` com `-init`, antes de `quack_serve`. O executável
+#' é iniciado com `-unsigned`. Variáveis de ambiente lidas com `getenv` (função do
+#' executável `duckdb`):
+#'
+#' | Variável | Conteúdo |
+#' | :--- | :--- |
+#' | `DUCKDB_THREADS_LIMIT` | threads do processo (48, núcleos físicos) |
+#' | `DUCKDB_MEMORY_LIMIT` | memória do processo (`512GB` em `qk`, `1024GB` em `im`) |
+#' | `TMPDIR` | raiz dos temporários; cada processo usa uma subpasta própria (`uuid`) |
+#'
+#' ### Base padrão
+#'
+#' Neste processo, um nome sem prefixo usa a base aberta pelo servidor: o arquivo
+#' `analytics.duckdb` no servidor `qk` e a base em memória no servidor `im`. Os prefixos
+#' `qk` e `im` existem somente nos clientes, definidos no `ATTACH`.
+#'
+#' ### Decisões
+#'
+#' 1. `pin_threads = 'off'`: dois servidores e as sessões cliente dividem a máquina; com
+#'    96 threads lógicas o padrão `auto` fixaria todos nos mesmos núcleos.
+#' 1. `max_temp_directory_size = '45GB'`: os dois servidores dividem o tmpfs de 100 GB.
+#' 1. `checkpoint_threshold = '256MiB'`: agrupa mais alterações no WAL em cargas mensais.
+#' 1. `quack_server_stream_buffer_bytes = 1 GiB` por fluxo (padrão 256 MiB): resultados
+#'    grandes em `localhost`; o limite da extensão é um quarto de `memory_limit`.
+#' 1. Extensões não carregadas: `oracle`, `oraduck`, `oracle_scanner` e `orkidea` (o
+#'    acesso ao Oracle fica nos clientes), `ui` (interface baixada da internet) e
+#'    `autocomplete` e `fuzzycomplete` (autocompletar do terminal interativo).
+#'
+#' @references
+#' - DuckDB, Configuration: https://duckdb.org/docs/2.0/configuration/overview
+#' - DuckDB, Quack Remote Protocol: https://duckdb.org/docs/2.0/quack/overview
+#' - DuckDB, Performance Guide: https://duckdb.org/docs/2.0/guides/performance/overview
+#' - DuckDB Community Extensions: https://duckdb.org/community_extensions/
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
 
 -- ─────────────────────────────────────────────────────────────────────────────────────────────────
 -- RECURSOS
