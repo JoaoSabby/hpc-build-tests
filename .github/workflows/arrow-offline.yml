@@ -34,10 +34,10 @@ jobs:
           Rscript -e 'install.packages("remotes"); remotes::install_version("arrow", version = Sys.getenv("arrow_version"), upgrade = "never")'
           Rscript -e 'cat("arrow", as.character(packageVersion("arrow")), "\n")'
 
-      # Gera o pacote fonte com as dependencias C++ incluidas
+      # Gera o pacote fonte com as dependencias C++ incluidas (fonte do CRAN, nao o binario do P3M)
       - name: Pacote completo
         run: |
-          Rscript -e 'arrow::create_package_with_all_dependencies(paste0("arrow_", Sys.getenv("arrow_version"), "_full.tar.gz"))'
+          Rscript -e 'options(repos = c(CRAN = "https://cloud.r-project.org")); arrow::create_package_with_all_dependencies(paste0("arrow_", Sys.getenv("arrow_version"), "_full.tar.gz"))'
           ls -la arrow_*_full.tar.gz
           tar -tzf arrow_*_full.tar.gz | grep -c "thirdparty" || true
 
