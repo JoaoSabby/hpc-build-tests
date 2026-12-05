@@ -21,7 +21,7 @@ jobs:
     env:
       duckdb_version: "2.0.1"
       platform: "linux_amd64"
-      community_exts: "zipfs yaml webbed units toml system_stats stats_duck query_condition_cache pivot_table pdf panduck oracle_scanner orkidea mlpack ml miniplot markdown lance_conversion infera ggsql finetype events factorize duck_lineage dplyr dash crawler compression_fs charset cardinal cache_prewarm cache_httpfs bloom behavioral nanoarrow adbc"
+      community_exts: "read_lines zipfs yaml webbed units toml system_stats stats_duck query_condition_cache pivot_table pdf panduck oracle_scanner orkidea mlpack ml miniplot markdown lance_conversion infera ggsql finetype events factorize duck_lineage dplyr dash crawler compression_fs charset cardinal cache_prewarm cache_httpfs bloom behavioral nanoarrow adbc"
       core_exts: "lance vortex httpfs ui"
       queryfarm_exts: "crypto cronjob fuzzycomplete json_schema minijinja"
 
