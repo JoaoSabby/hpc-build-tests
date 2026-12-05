@@ -1,10 +1,9 @@
 #' @title Inicialização dos servidores Quack do DuckDB no HPC (base nativa e em memória)
 #'
 #' @description
-#' Inicia os dois servidores Quack usados pelos projetos, a base nativa do DuckDB na porta
-#' 9494 (prefixo `qk`) e uma base em memória na porta 9696 (prefixo `im`), somente se não
-#' estiverem em execução; se já estiverem, apenas informa. Executado linha a linha no
-#' terminal bash, sem `sudo`.
+#' Encerra os servidores Quack ativos e inicia de novo os dois servidores usados pelos
+#' projetos: a base nativa do DuckDB na porta 9494 (prefixo `qk`) e uma base em memória na
+#' porta 9696 (prefixo `im`). Executado linha a linha no terminal bash, sem `sudo`.
 #'
 #' @details
 #' ### Funcionamento
@@ -16,10 +15,11 @@
 #'    função `getenv` do executável `duckdb`; o valor não aparece na lista de processos nem
 #'    nos logs.
 #' 1. O processo `duckdb` lê comandos da entrada padrão; um `sleep infinity` renomeado
-#'    (`duckdb_qk_keepalive`, `duckdb_im_keepalive`) mantém essa entrada aberta. A presença
-#'    desse processo indica que o servidor está em execução. Para encerrar, basta finalizar o
-#'    `sleep` (`pkill -f duckdb_qk_keepalive`): o `duckdb` recebe fim de entrada e fecha o
-#'    banco de forma limpa (checkpoint).
+#'    (`duckdb_qk_keepalive`, `duckdb_im_keepalive`) mantém essa entrada aberta.
+#'    O encerramento finaliza o `sleep` (`pkill -f duckdb_qk_keepalive`): o `duckdb` recebe
+#'    fim de entrada e fecha o banco de forma limpa (checkpoint); o script aguarda esse fim,
+#'    até 120 s, antes de reabrir a base.
+#'    Os dados da base em memória (`im`) são perdidos a cada reinício.
 #' 1. Os servidores escutam somente em `localhost` (HTTP sem TLS).
 #'
 #' ### Pastas e arquivos
@@ -100,14 +100,24 @@ echo "TMPDIR: ${TMPDIR:?TMPDIR nao definido}"
 mkdir -p "${v_path_log}" && chmod g=u "${v_path_log}" && echo "Logs em ${v_path_log}"
 
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
+# ENCERRAMENTO DOS SERVIDORES ATIVOS
+# ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+# Encerra os processos de manutencao (keepalive); o duckdb recebe fim de entrada e fecha a base de forma limpa
+pkill -f duckdb_qk_keepalive; pkill -f duckdb_im_keepalive; echo "Servidores ativos encerrados"
+
+# Aguarda ate 120 s o fim dos processos duckdb (checkpoint) antes de reabrir a base
+timeout 120 bash -c "while pgrep -f \"[u]nsigned -init ${v_path_sql_server}\" > /dev/null; do sleep 1; done" && echo "Processos duckdb finalizados" || echo "ERRO: processo duckdb ainda ativo; ver pgrep -af duckdb. PARE AQUI"
+
+# ──────────────────────────────────────────────────────────────────────────────────────────────────
 # INICIO
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-# Inicia o servidor da base nativa (qk) se nao estiver em execucao; caso contrario, apenas informa
-pgrep -f duckdb_qk_keepalive > /dev/null && echo "qk ja em execucao (porta ${v_id_port_qk})" || { nohup bash -c "exec -a duckdb_qk_keepalive sleep infinity | DUCKDB_THREADS_LIMIT='${v_n_threads}' DUCKDB_MEMORY_LIMIT='${v_text_memory_qk}' '${v_path_duckdb}' -unsigned -init '${v_path_sql_server}' -cmd \"CREATE SECRET quack_hpc (TYPE quack, TOKEN getenv('DUCKDB_QUACK_TOKEN'))\" -cmd \"SELECT listen_url FROM quack_serve('quack:localhost:${v_id_port_qk}', secret = 'quack_hpc')\" '${v_path_db_qk}'" > "${v_path_log}/qk.log" 2>&1 & echo "qk iniciado (porta ${v_id_port_qk})"; }
+# Inicia o servidor da base nativa (qk)
+nohup bash -c "exec -a duckdb_qk_keepalive sleep infinity | DUCKDB_THREADS_LIMIT='${v_n_threads}' DUCKDB_MEMORY_LIMIT='${v_text_memory_qk}' '${v_path_duckdb}' -unsigned -init '${v_path_sql_server}' -cmd \"CREATE SECRET quack_hpc (TYPE quack, TOKEN getenv('DUCKDB_QUACK_TOKEN'))\" -cmd \"SELECT listen_url FROM quack_serve('quack:localhost:${v_id_port_qk}', secret = 'quack_hpc')\" '${v_path_db_qk}'" > "${v_path_log}/qk.log" 2>&1 & echo "qk iniciado (porta ${v_id_port_qk})"
 
-# Inicia o servidor da base em memoria (im) se nao estiver em execucao; caso contrario, apenas informa
-pgrep -f duckdb_im_keepalive > /dev/null && echo "im ja em execucao (porta ${v_id_port_im})" || { nohup bash -c "exec -a duckdb_im_keepalive sleep infinity | DUCKDB_THREADS_LIMIT='${v_n_threads}' DUCKDB_MEMORY_LIMIT='${v_text_memory_im}' '${v_path_duckdb}' -unsigned -init '${v_path_sql_server}' -cmd \"CREATE SECRET quack_hpc (TYPE quack, TOKEN getenv('DUCKDB_QUACK_TOKEN'))\" -cmd \"SELECT listen_url FROM quack_serve('quack:localhost:${v_id_port_im}', secret = 'quack_hpc')\"" > "${v_path_log}/im.log" 2>&1 & echo "im iniciado (porta ${v_id_port_im})"; }
+# Inicia o servidor da base em memoria (im)
+nohup bash -c "exec -a duckdb_im_keepalive sleep infinity | DUCKDB_THREADS_LIMIT='${v_n_threads}' DUCKDB_MEMORY_LIMIT='${v_text_memory_im}' '${v_path_duckdb}' -unsigned -init '${v_path_sql_server}' -cmd \"CREATE SECRET quack_hpc (TYPE quack, TOKEN getenv('DUCKDB_QUACK_TOKEN'))\" -cmd \"SELECT listen_url FROM quack_serve('quack:localhost:${v_id_port_im}', secret = 'quack_hpc')\"" > "${v_path_log}/im.log" 2>&1 & echo "im iniciado (porta ${v_id_port_im})"
 
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 # STATUS
