@@ -29,11 +29,14 @@
 # SETUP
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 
+# Carrega as variaveis de ambiente do DuckDB HPC
+source "/opt/hpc/scripts/duckdb/duckdb_config.sh"
+
 # Porta do servidor da base nativa (prefixo qk)
-v_id_port_qk="9494"
+v_id_port_qk="${HPC_DUCKDB_QK_PORT}"
 
 # Porta do servidor da base em memoria (prefixo im)
-v_id_port_im="9696"
+v_id_port_im="${HPC_DUCKDB_IM_PORT}"
 
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 # ENCERRAMENTO

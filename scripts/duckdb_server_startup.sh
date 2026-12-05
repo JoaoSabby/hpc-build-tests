@@ -53,35 +53,38 @@
 # SETUP
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-# Executavel do DuckDB (sempre a versao latest)
-v_path_duckdb="/opt/hpc/duckdb/latest/bin/duckdb"
+# Carrega as variaveis de ambiente do DuckDB HPC
+source "/opt/hpc/scripts/duckdb/duckdb_config.sh"
 
-# Configuracao comum dos servidores (PREENCHER com o caminho escolhido)
-v_path_sql_server=""
+# Executavel do DuckDB
+v_path_duckdb="${HPC_DUCKDB_BIN}"
+
+# Configuracao de inicializacao dos servidores
+v_path_sql_server="${HPC_DUCKDB_SQL_STARTUP}"
 
 # Base nativa do DuckDB servida pelo servidor qk
-v_path_db_qk="/soft/bdq/data/ufrgs/gpc.duckdb/analytics.duckdb"
+v_path_db_qk="${HPC_DUCKDB_QK_DATABASE}"
 
 # Pasta dos logs dos servidores
-v_path_log="/soft/bdq/log/ufrgs/gpc.duckdb"
+v_path_log="${HPC_DUCKDB_LOG}"
 
 # Arquivo com a variavel DUCKDB_QUACK_TOKEN
-v_path_secrets="/opt/hpc/oracle/secrets.env"
+v_path_secrets="${HPC_DUCKDB_SECRET}"
 
 # Porta do servidor da base nativa (prefixo qk)
-v_id_port_qk="9494"
+v_id_port_qk="${HPC_DUCKDB_QK_PORT}"
 
 # Porta do servidor da base em memoria (prefixo im)
-v_id_port_im="9696"
+v_id_port_im="${HPC_DUCKDB_IM_PORT}"
 
 # Limite de memoria do servidor qk
-v_text_memory_qk="512GB"
+v_text_memory_qk="${HPC_DUCKDB_QK_MEMORY_LIMIT}"
 
 # Limite de memoria do servidor im
-v_text_memory_im="1024GB"
+v_text_memory_im="${HPC_DUCKDB_IM_MEMORY_LIMIT}"
 
-# Threads de cada servidor (nucleos fisicos)
-v_n_threads="48"
+# Threads de cada servidor
+v_n_threads="${HPC_DUCKDB_THREADS_LIMIT}"
 
 # Confere se cada caminho informado existe
 for v_path_check in "${v_path_duckdb}" "${v_path_sql_server:?v_path_sql_server vazio}" "$(dirname "${v_path_db_qk}")" "${v_path_secrets}"; do [ -e "${v_path_check}" ] && echo "OK: ${v_path_check}" || echo "ERRO: ${v_path_check}"; done

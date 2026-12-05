@@ -31,20 +31,23 @@
 # SETUP
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-# Executavel do DuckDB (sempre a versao latest)
-v_path_duckdb="/opt/hpc/duckdb/latest/bin/duckdb"
+# Carrega as variaveis de ambiente do DuckDB HPC
+source "/opt/hpc/scripts/duckdb/duckdb_config.sh"
+
+# Executavel do DuckDB
+v_path_duckdb="${HPC_DUCKDB_BIN}"
 
 # Pasta dos logs dos servidores
-v_path_log="/soft/bdq/log/ufrgs/gpc.duckdb"
+v_path_log="${HPC_DUCKDB_LOG}"
 
 # Arquivo com a variavel DUCKDB_QUACK_TOKEN
-v_path_secrets="/opt/hpc/oracle/secrets.env"
+v_path_secrets="${HPC_DUCKDB_SECRET}"
 
 # Porta do servidor da base nativa (prefixo qk)
-v_id_port_qk="9494"
+v_id_port_qk="${HPC_DUCKDB_QK_PORT}"
 
 # Porta do servidor da base em memoria (prefixo im)
-v_id_port_im="9696"
+v_id_port_im="${HPC_DUCKDB_IM_PORT}"
 
 # Confere se cada caminho informado existe
 for v_path_check in "${v_path_duckdb}" "${v_path_secrets}"; do [ -e "${v_path_check}" ] && echo "OK: ${v_path_check}" || echo "ERRO: ${v_path_check}"; done
