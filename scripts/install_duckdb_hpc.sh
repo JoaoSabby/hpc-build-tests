@@ -231,7 +231,7 @@ deps_cmake="-G Ninja -DCMAKE_MAKE_PROGRAM=${ninja_bin} -DCMAKE_BUILD_TYPE=Releas
 git -c advice.detachedHead=false clone --depth 1 --branch "${expat_ref}" "${expat_repo}" "${deps_dir}/expat/src" && echo "Clone expat OK" || echo "ERRO no clone do expat"
 
 # Configura, compila e instala o expat estatico
-"${cmake_bin}" -S "${deps_dir}/expat/src/expat" -B "${deps_dir}/expat/src/build" ${deps_cmake} -DCMAKE_C_FLAGS="${hpc_flags}" -DEXPAT_BUILD_EXAMPLES=OFF -DEXPAT_BUILD_TESTS=OFF -DEXPAT_BUILD_TOOLS=OFF -DEXPAT_BUILD_DOCS=OFF -DEXPAT_SHARED_LIBS=OFF 2>&1 | tee "${deps_dir}/expat_build.log" | tail -3 && "${cmake_bin}" --build "${deps_dir}/expat/src/build" --target install 2>&1 | tee -a "${deps_dir}/expat_build.log" | tail -3
+"${cmake_bin}" -S "${deps_dir}/expat/src/expat" -B "${deps_dir}/expat/src/build" ${deps_cmake} -DCMAKE_C_FLAGS="${hpc_flags}" -DEXPAT_BUILD_EXAMPLES=OFF -DEXPAT_BUILD_TESTS=OFF -DEXPAT_BUILD_TOOLS=OFF -DEXPAT_BUILD_DOCS=OFF -DEXPAT_SHARED_LIBS=OFF 2>&1 | tee "${deps_dir}/expat_build.log" | tail --lines 3 && "${cmake_bin}" --build "${deps_dir}/expat/src/build" --target install 2>&1 | tee -a "${deps_dir}/expat_build.log" | tail --lines 3
 
 # Confere a biblioteca do expat
 [ -e "${deps_dir}/lib/libexpat.a" ] && echo "expat OK" || echo "ERRO: ver ${deps_dir}/expat_build.log"
@@ -240,7 +240,7 @@ git -c advice.detachedHead=false clone --depth 1 --branch "${expat_ref}" "${expa
 git -c advice.detachedHead=false clone --depth 1 --branch "${minizip_ref}" "${minizip_repo}" "${deps_dir}/minizip-ng/src" && echo "Clone minizip-ng OK" || echo "ERRO no clone do minizip-ng"
 
 # Configura, compila e instala o minizip-ng estatico, so com zlib do sistema (ignora zlib-ng, como no vcpkg do excel)
-"${cmake_bin}" -S "${deps_dir}/minizip-ng/src" -B "${deps_dir}/minizip-ng/src/build" ${deps_cmake} -DCMAKE_C_FLAGS="${hpc_flags}" -DCMAKE_DISABLE_FIND_PACKAGE_ZLIBNG=ON -DMZ_FETCH_LIBS=OFF -DMZ_LIB_SUFFIX=-ng -DMZ_ICONV=OFF -DMZ_ZLIB=ON -DMZ_BZIP2=OFF -DMZ_LZMA=OFF -DMZ_ZSTD=OFF -DMZ_LIBCOMP=OFF -DMZ_OPENSSL=OFF -DMZ_PKCRYPT=OFF -DMZ_WZAES=OFF 2>&1 | tee "${deps_dir}/minizip_build.log" | tail -3 && "${cmake_bin}" --build "${deps_dir}/minizip-ng/src/build" --target install 2>&1 | tee -a "${deps_dir}/minizip_build.log" | tail -3
+"${cmake_bin}" -S "${deps_dir}/minizip-ng/src" -B "${deps_dir}/minizip-ng/src/build" ${deps_cmake} -DCMAKE_C_FLAGS="${hpc_flags}" -DCMAKE_DISABLE_FIND_PACKAGE_ZLIBNG=ON -DMZ_FETCH_LIBS=OFF -DMZ_LIB_SUFFIX=-ng -DMZ_ICONV=OFF -DMZ_ZLIB=ON -DMZ_BZIP2=OFF -DMZ_LZMA=OFF -DMZ_ZSTD=OFF -DMZ_LIBCOMP=OFF -DMZ_OPENSSL=OFF -DMZ_PKCRYPT=OFF -DMZ_WZAES=OFF 2>&1 | tee "${deps_dir}/minizip_build.log" | tail --lines 3 && "${cmake_bin}" --build "${deps_dir}/minizip-ng/src/build" --target install 2>&1 | tee -a "${deps_dir}/minizip_build.log" | tail --lines 3
 
 # Confere a biblioteca do minizip-ng
 [ -e "${deps_dir}/lib/libminizip-ng.a" ] && echo "minizip-ng OK" || echo "ERRO: ver ${deps_dir}/minizip_build.log"
@@ -271,13 +271,13 @@ printf '%s\n' \
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 # Configura o DuckDB com compiladores Intel, flags HPC, versao exata e extensoes
-"${cmake_bin}" -S "${ver_dir}/src" -B "${ver_dir}/src/build" -G Ninja -DCMAKE_MAKE_PROGRAM="${ninja_bin}" -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER="${c_compiler}" -DCMAKE_CXX_COMPILER="${cxx_compiler}" -DCMAKE_AR="${llvm_dir}/llvm-ar" -DCMAKE_RANLIB="${llvm_dir}/llvm-ranlib" -DCMAKE_C_FLAGS="${hpc_flags}" -DCMAKE_CXX_FLAGS="${hpc_flags}" -DCMAKE_EXE_LINKER_FLAGS="${hpc_ldflags}" -DCMAKE_SHARED_LINKER_FLAGS="${hpc_ldflags}" -DCMAKE_MODULE_LINKER_FLAGS="${hpc_ldflags}" -DCMAKE_PREFIX_PATH="${deps_dir}" -DCMAKE_INSTALL_PREFIX="${ver_dir}" -DOVERRIDE_GIT_DESCRIBE="v${duckdb_version}" -DDUCKDB_EXTENSION_CONFIGS="${ext_dir}/extensions_hpc.cmake" -DDUCKDB_OPTIMIZATION_PROFILE=NONE -DBUILD_UNITTESTS=OFF -DENABLE_SANITIZER=OFF -DENABLE_UBSAN=OFF 2>&1 | tee "${ver_dir}/configure.log" | tail -5
+"${cmake_bin}" -S "${ver_dir}/src" -B "${ver_dir}/src/build" -G Ninja -DCMAKE_MAKE_PROGRAM="${ninja_bin}" -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER="${c_compiler}" -DCMAKE_CXX_COMPILER="${cxx_compiler}" -DCMAKE_AR="${llvm_dir}/llvm-ar" -DCMAKE_RANLIB="${llvm_dir}/llvm-ranlib" -DCMAKE_C_FLAGS="${hpc_flags}" -DCMAKE_CXX_FLAGS="${hpc_flags}" -DCMAKE_EXE_LINKER_FLAGS="${hpc_ldflags}" -DCMAKE_SHARED_LINKER_FLAGS="${hpc_ldflags}" -DCMAKE_MODULE_LINKER_FLAGS="${hpc_ldflags}" -DCMAKE_PREFIX_PATH="${deps_dir}" -DCMAKE_INSTALL_PREFIX="${ver_dir}" -DOVERRIDE_GIT_DESCRIBE="v${duckdb_version}" -DDUCKDB_EXTENSION_CONFIGS="${ext_dir}/extensions_hpc.cmake" -DDUCKDB_OPTIMIZATION_PROFILE=NONE -DBUILD_UNITTESTS=OFF -DENABLE_SANITIZER=OFF -DENABLE_UBSAN=OFF 2>&1 | tee "${ver_dir}/configure.log" | tail --lines 5
 
 # Confere a configuracao
 grep -q "Build files have been written" "${ver_dir}/configure.log" && echo "Configuracao OK" || echo "ERRO: ver ${ver_dir}/configure.log. PARE AQUI"
 
 # Compila motor, executavel e extensoes (demora; acompanhe com tail -f no log)
-"${cmake_bin}" --build "${ver_dir}/src/build" -j "${build_jobs}" > "${ver_dir}/build.log" 2>&1 && echo "Compilacao OK" || { tail -30 "${ver_dir}/build.log"; echo "ERRO: ver ${ver_dir}/build.log. PARE AQUI"; }
+"${cmake_bin}" --build "${ver_dir}/src/build" -j "${build_jobs}" > "${ver_dir}/build.log" 2>&1 && echo "Compilacao OK" || { tail --lines 30 "${ver_dir}/build.log"; echo "ERRO: ver ${ver_dir}/build.log. PARE AQUI"; }
 
 # Instala bin, lib e include na pasta da versao
 "${cmake_bin}" --install "${ver_dir}/src/build" > "${ver_dir}/install.log" 2>&1 && echo "Instalacao OK" || echo "ERRO: ver ${ver_dir}/install.log"

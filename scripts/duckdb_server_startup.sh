@@ -122,6 +122,6 @@ sleep 5
 ss -ltn | grep -E ":(${HPC_DUCKDB_QK_PORT}|${HPC_DUCKDB_IM_PORT})\b" || echo "ERRO: nenhum servidor em escuta; ver ${HPC_DUCKDB_LOG}/qk.log e ${HPC_DUCKDB_LOG}/im.log"
 
 # Mostra o final dos logs dos servidores
-tail -5 "${HPC_DUCKDB_LOG}/qk.log" "${HPC_DUCKDB_LOG}/im.log"
+tail --lines 5 "${HPC_DUCKDB_LOG}/qk.log" "${HPC_DUCKDB_LOG}/im.log"
 
 ## end
