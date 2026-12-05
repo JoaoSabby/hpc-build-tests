@@ -36,7 +36,8 @@
 #'    grandes em `localhost`; o limite da extensão é um quarto de `memory_limit`.
 #' 1. Extensões não carregadas: `oracle`, `oraduck`, `oracle_scanner` e `orkidea` (o
 #'    acesso ao Oracle fica nos clientes), `ui` (interface baixada da internet) e
-#'    `autocomplete` e `fuzzycomplete` (autocompletar do terminal interativo).
+#'    `autocomplete` e `fuzzycomplete` (autocompletar do terminal interativo) e
+#'    `lance_conversion` (registra a mesma função `COPY ... (FORMAT lance)` da `lance`).
 #'
 #' @references
 #' - DuckDB, Configuration: https://duckdb.org/docs/2.0/configuration/overview
@@ -137,9 +138,6 @@ LOAD '/opt/hpc/duckdb/latest/extensions/cache_prewarm/cache_prewarm.duckdb_exten
 
 -- Formato colunar Lance
 LOAD '/opt/hpc/duckdb/latest/extensions/lance/lance.duckdb_extension';
-
--- Conversao de dados para Lance
-LOAD '/opt/hpc/duckdb/latest/extensions/lance_conversion/lance_conversion.duckdb_extension';
 
 -- Formato colunar Vortex
 LOAD '/opt/hpc/duckdb/latest/extensions/vortex/vortex.duckdb_extension';
