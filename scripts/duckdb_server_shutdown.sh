@@ -32,12 +32,6 @@
 # Carrega as variaveis de ambiente do DuckDB HPC
 source "/opt/hpc/scripts/duckdb/duckdb_config.sh"
 
-# Porta do servidor da base nativa (prefixo qk)
-v_id_port_qk="${HPC_DUCKDB_QK_PORT}"
-
-# Porta do servidor da base em memoria (prefixo im)
-v_id_port_im="${HPC_DUCKDB_IM_PORT}"
-
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 # ENCERRAMENTO
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -56,6 +50,6 @@ timeout 120 bash -c "while pgrep -f '[u]nsigned -init' > /dev/null; do sleep 1; 
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 # Confere que as portas foram liberadas
-ss -ltn | grep -E ":(${v_id_port_qk}|${v_id_port_im})\b" && echo "ERRO: porta ainda em escuta" || echo "Portas ${v_id_port_qk} e ${v_id_port_im} liberadas"
+ss -ltn | grep -E ":(${HPC_DUCKDB_QK_PORT}|${HPC_DUCKDB_IM_PORT})\b" && echo "ERRO: porta ainda em escuta" || echo "Portas ${HPC_DUCKDB_QK_PORT} e ${HPC_DUCKDB_IM_PORT} liberadas"
 
 ## end

@@ -56,41 +56,11 @@
 # Carrega as variaveis de ambiente do DuckDB HPC
 source "/opt/hpc/scripts/duckdb/duckdb_config.sh"
 
-# Executavel do DuckDB
-v_path_duckdb="${HPC_DUCKDB_BIN}"
-
-# Configuracao de inicializacao dos servidores
-v_path_sql_server="${HPC_DUCKDB_SQL_STARTUP}"
-
-# Base nativa do DuckDB servida pelo servidor qk
-v_path_db_qk="${HPC_DUCKDB_QK_DATABASE}"
-
-# Pasta dos logs dos servidores
-v_path_log="${HPC_DUCKDB_LOG}"
-
-# Arquivo com a variavel DUCKDB_QUACK_TOKEN
-v_path_secrets="${HPC_DUCKDB_SECRET}"
-
-# Porta do servidor da base nativa (prefixo qk)
-v_id_port_qk="${HPC_DUCKDB_QK_PORT}"
-
-# Porta do servidor da base em memoria (prefixo im)
-v_id_port_im="${HPC_DUCKDB_IM_PORT}"
-
-# Limite de memoria do servidor qk
-v_text_memory_qk="${HPC_DUCKDB_QK_MEMORY_LIMIT}"
-
-# Limite de memoria do servidor im
-v_text_memory_im="${HPC_DUCKDB_IM_MEMORY_LIMIT}"
-
-# Threads de cada servidor
-v_n_threads="${HPC_DUCKDB_THREADS_LIMIT}"
-
 # Confere se cada caminho informado existe
-for v_path_check in "${v_path_duckdb}" "${v_path_sql_server:?v_path_sql_server vazio}" "$(dirname "${v_path_db_qk}")" "${v_path_secrets}"; do [ -e "${v_path_check}" ] && echo "OK: ${v_path_check}" || echo "ERRO: ${v_path_check}"; done
+for v_path_check in "${HPC_DUCKDB_BIN}" "${HPC_DUCKDB_SQL_STARTUP:?HPC_DUCKDB_SQL_STARTUP vazio}" "$(dirname "${HPC_DUCKDB_QK_DATABASE}")" "${HPC_DUCKDB_SECRET}"; do [ -e "${v_path_check}" ] && echo "OK: ${v_path_check}" || echo "ERRO: ${v_path_check}"; done
 
 # Carrega o token e o exporta para os processos duckdb
-source "${v_path_secrets}" && export DUCKDB_QUACK_TOKEN && echo "Token: ${DUCKDB_QUACK_TOKEN:+definido}"
+source "${HPC_DUCKDB_SECRET}" && export DUCKDB_QUACK_TOKEN && echo "Token: ${DUCKDB_QUACK_TOKEN:+definido}"
 
 # Confere a pasta temporaria do ambiente
 echo "TMPDIR: ${TMPDIR:?TMPDIR nao definido}"
@@ -100,7 +70,7 @@ echo "TMPDIR: ${TMPDIR:?TMPDIR nao definido}"
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 # Cria a pasta de logs com as mesmas permissoes para o grupo
-mkdir -p "${v_path_log}" && chmod g=u "${v_path_log}" && echo "Logs em ${v_path_log}"
+mkdir -p "${HPC_DUCKDB_LOG}" && chmod g=u "${HPC_DUCKDB_LOG}" && echo "Logs em ${HPC_DUCKDB_LOG}"
 
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 # ENCERRAMENTO DOS SERVIDORES ATIVOS
@@ -110,17 +80,17 @@ mkdir -p "${v_path_log}" && chmod g=u "${v_path_log}" && echo "Logs em ${v_path_
 pkill -f duckdb_qk_keepalive; pkill -f duckdb_im_keepalive; echo "Servidores ativos encerrados"
 
 # Aguarda ate 120 s o fim dos processos duckdb (checkpoint) antes de reabrir a base
-timeout 120 bash -c "while pgrep -f \"[u]nsigned -init ${v_path_sql_server}\" > /dev/null; do sleep 1; done" && echo "Processos duckdb finalizados" || echo "ERRO: processo duckdb ainda ativo; ver pgrep -af duckdb. PARE AQUI"
+timeout 120 bash -c "while pgrep -f \"[u]nsigned -init ${HPC_DUCKDB_SQL_STARTUP}\" > /dev/null; do sleep 1; done" && echo "Processos duckdb finalizados" || echo "ERRO: processo duckdb ainda ativo; ver pgrep -af duckdb. PARE AQUI"
 
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 # INICIO
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 # Inicia o servidor da base nativa (qk)
-nohup bash -c "exec -a duckdb_qk_keepalive sleep infinity | DUCKDB_THREADS_LIMIT='${v_n_threads}' DUCKDB_MEMORY_LIMIT='${v_text_memory_qk}' '${v_path_duckdb}' -unsigned -init '${v_path_sql_server}' -cmd \"CREATE SECRET quack_hpc (TYPE quack, TOKEN getenv('DUCKDB_QUACK_TOKEN'))\" -cmd \"SELECT listen_url FROM quack_serve('quack:localhost:${v_id_port_qk}', secret = 'quack_hpc')\" '${v_path_db_qk}'" > "${v_path_log}/qk.log" 2>&1 & echo "qk iniciado (porta ${v_id_port_qk})"
+nohup bash -c "exec -a duckdb_qk_keepalive sleep infinity | DUCKDB_THREADS_LIMIT='${HPC_DUCKDB_THREADS_LIMIT}' DUCKDB_MEMORY_LIMIT='${HPC_DUCKDB_QK_MEMORY_LIMIT}' '${HPC_DUCKDB_BIN}' -unsigned -init '${HPC_DUCKDB_SQL_STARTUP}' -cmd \"CREATE SECRET quack_hpc (TYPE quack, TOKEN getenv('DUCKDB_QUACK_TOKEN'))\" -cmd \"SELECT listen_url FROM quack_serve('quack:localhost:${HPC_DUCKDB_QK_PORT}', secret = 'quack_hpc')\" '${HPC_DUCKDB_QK_DATABASE}'" > "${HPC_DUCKDB_LOG}/qk.log" 2>&1 & echo "qk iniciado (porta ${HPC_DUCKDB_QK_PORT})"
 
 # Inicia o servidor da base em memoria (im)
-nohup bash -c "exec -a duckdb_im_keepalive sleep infinity | DUCKDB_THREADS_LIMIT='${v_n_threads}' DUCKDB_MEMORY_LIMIT='${v_text_memory_im}' '${v_path_duckdb}' -unsigned -init '${v_path_sql_server}' -cmd \"CREATE SECRET quack_hpc (TYPE quack, TOKEN getenv('DUCKDB_QUACK_TOKEN'))\" -cmd \"SELECT listen_url FROM quack_serve('quack:localhost:${v_id_port_im}', secret = 'quack_hpc')\"" > "${v_path_log}/im.log" 2>&1 & echo "im iniciado (porta ${v_id_port_im})"
+nohup bash -c "exec -a duckdb_im_keepalive sleep infinity | DUCKDB_THREADS_LIMIT='${HPC_DUCKDB_THREADS_LIMIT}' DUCKDB_MEMORY_LIMIT='${HPC_DUCKDB_IM_MEMORY_LIMIT}' '${HPC_DUCKDB_BIN}' -unsigned -init '${HPC_DUCKDB_SQL_STARTUP}' -cmd \"CREATE SECRET quack_hpc (TYPE quack, TOKEN getenv('DUCKDB_QUACK_TOKEN'))\" -cmd \"SELECT listen_url FROM quack_serve('quack:localhost:${HPC_DUCKDB_IM_PORT}', secret = 'quack_hpc')\"" > "${HPC_DUCKDB_LOG}/im.log" 2>&1 & echo "im iniciado (porta ${HPC_DUCKDB_IM_PORT})"
 
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 # STATUS
@@ -130,9 +100,9 @@ nohup bash -c "exec -a duckdb_im_keepalive sleep infinity | DUCKDB_THREADS_LIMIT
 sleep 5
 
 # Lista as portas em escuta dos servidores
-ss -ltn | grep -E ":(${v_id_port_qk}|${v_id_port_im})\b" || echo "ERRO: nenhum servidor em escuta; ver ${v_path_log}/qk.log e ${v_path_log}/im.log"
+ss -ltn | grep -E ":(${HPC_DUCKDB_QK_PORT}|${HPC_DUCKDB_IM_PORT})\b" || echo "ERRO: nenhum servidor em escuta; ver ${HPC_DUCKDB_LOG}/qk.log e ${HPC_DUCKDB_LOG}/im.log"
 
 # Mostra o final dos logs dos servidores
-tail -5 "${v_path_log}/qk.log" "${v_path_log}/im.log"
+tail -5 "${HPC_DUCKDB_LOG}/qk.log" "${HPC_DUCKDB_LOG}/im.log"
 
 ## end
