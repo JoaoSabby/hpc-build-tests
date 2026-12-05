@@ -45,12 +45,24 @@ source "${HPC_DUCKDB_SECRET}" && export DUCKDB_QUACK_TOKEN && echo "Token: ${DUC
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 # Consulta a base nativa (qk) no servidor e mostra ATIVO ou INATIVO
-"${HPC_DUCKDB_BIN}" -noheader -list -c "CREATE TEMPORARY SECRET quack_check (TYPE quack, TOKEN getenv('DUCKDB_QUACK_TOKEN'), SCOPE 'quack:localhost'); ATTACH 'quack:localhost:${HPC_DUCKDB_QK_PORT}' AS qk (TYPE quack); SELECT 'qk ATIVO (porta ${HPC_DUCKDB_QK_PORT}): ' || db FROM qk.query('SELECT string_agg(database_name, '','') AS db FROM duckdb_databases() WHERE NOT internal');" 2> ${TMPDIR}/duckdb_check_qk.txt || echo "qk INATIVO (porta ${HPC_DUCKDB_QK_PORT}): $(head -c 200 ${TMPDIR}/duckdb_check_qk.txt); ver ${HPC_DUCKDB_LOG}/qk.log"
+"${HPC_DUCKDB_BIN}" -noheader -list -c " \
+  CREATE TEMPORARY SECRET quack_check (TYPE quack, TOKEN getenv('DUCKDB_QUACK_TOKEN'), SCOPE 'quack:localhost'); \
+  ATTACH 'quack:localhost:${HPC_DUCKDB_QK_PORT}' AS qk (TYPE quack); \
+  SELECT 'qk ATIVO (porta ${HPC_DUCKDB_QK_PORT}): ' || db \
+  FROM qk.query('SELECT string_agg(database_name, '','') AS db FROM duckdb_databases() WHERE NOT internal');" \
+  2> "${TMPDIR}/duckdb_check_qk.txt" \
+  || echo "qk INATIVO (porta ${HPC_DUCKDB_QK_PORT}): $(head -c 200 "${TMPDIR}/duckdb_check_qk.txt"); ver ${HPC_DUCKDB_LOG}/qk.log"
 
 # Consulta a base em memoria (im) no servidor e mostra ATIVO ou INATIVO
-"${HPC_DUCKDB_BIN}" -noheader -list -c "CREATE TEMPORARY SECRET quack_check (TYPE quack, TOKEN getenv('DUCKDB_QUACK_TOKEN'), SCOPE 'quack:localhost'); ATTACH 'quack:localhost:${HPC_DUCKDB_IM_PORT}' AS im (TYPE quack); SELECT 'im ATIVO (porta ${HPC_DUCKDB_IM_PORT}): ' || db FROM im.query('SELECT string_agg(database_name, '','') AS db FROM duckdb_databases() WHERE NOT internal');" 2> ${TMPDIR}/duckdb_check_im.txt || echo "im INATIVO (porta ${HPC_DUCKDB_IM_PORT}): $(head -c 200 ${TMPDIR}/duckdb_check_im.txt); ver ${HPC_DUCKDB_LOG}/im.log"
+"${HPC_DUCKDB_BIN}" -noheader -list -c " \
+  CREATE TEMPORARY SECRET quack_check (TYPE quack, TOKEN getenv('DUCKDB_QUACK_TOKEN'), SCOPE 'quack:localhost'); \
+  ATTACH 'quack:localhost:${HPC_DUCKDB_IM_PORT}' AS im (TYPE quack); \
+  SELECT 'im ATIVO (porta ${HPC_DUCKDB_IM_PORT}): ' || db \
+  FROM im.query('SELECT string_agg(database_name, '','') AS db FROM duckdb_databases() WHERE NOT internal');" \
+  2> "${TMPDIR}/duckdb_check_im.txt" \
+  || echo "im INATIVO (porta ${HPC_DUCKDB_IM_PORT}): $(head -c 200 "${TMPDIR}/duckdb_check_im.txt"); ver ${HPC_DUCKDB_LOG}/im.log"
 
 # Remove os arquivos auxiliares da verificacao
-rm -f ${TMPDIR}/duckdb_check_qk.txt ${TMPDIR}/duckdb_check_im.txt
+rm -f "${TMPDIR}/duckdb_check_qk.txt" "${TMPDIR}/duckdb_check_im.txt"
 
 ## end

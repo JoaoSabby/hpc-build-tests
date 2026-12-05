@@ -86,11 +86,30 @@ timeout 120 bash -c "while pgrep -f \"[u]nsigned -init ${HPC_DUCKDB_SQL_STARTUP}
 # INICIO
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-# Inicia o servidor da base nativa (qk)
-nohup bash -c "exec -a duckdb_qk_keepalive sleep infinity | DUCKDB_THREADS_LIMIT='${HPC_DUCKDB_THREADS_LIMIT}' DUCKDB_MEMORY_LIMIT='${HPC_DUCKDB_QK_MEMORY_LIMIT}' '${HPC_DUCKDB_BIN}' -unsigned -init '${HPC_DUCKDB_SQL_STARTUP}' -cmd \"CREATE SECRET quack_hpc (TYPE quack, TOKEN getenv('DUCKDB_QUACK_TOKEN'))\" -cmd \"SELECT listen_url FROM quack_serve('quack:localhost:${HPC_DUCKDB_QK_PORT}', secret = 'quack_hpc')\" '${HPC_DUCKDB_QK_DATABASE}'" > "${HPC_DUCKDB_LOG}/qk.log" 2>&1 & echo "qk iniciado (porta ${HPC_DUCKDB_QK_PORT})"
+# Inicia o servidor da base nativa (qk) em segundo plano
+nohup bash -c "exec -a duckdb_qk_keepalive sleep infinity | \
+  DUCKDB_THREADS_LIMIT='${HPC_DUCKDB_THREADS_LIMIT}' \
+  DUCKDB_MEMORY_LIMIT='${HPC_DUCKDB_QK_MEMORY_LIMIT}' \
+  '${HPC_DUCKDB_BIN}' -unsigned -init '${HPC_DUCKDB_SQL_STARTUP}' \
+  -cmd \"CREATE SECRET quack_hpc (TYPE quack, TOKEN getenv('DUCKDB_QUACK_TOKEN'))\" \
+  -cmd \"SELECT listen_url FROM quack_serve('quack:localhost:${HPC_DUCKDB_QK_PORT}', secret = 'quack_hpc')\" \
+  '${HPC_DUCKDB_QK_DATABASE}'" \
+  > "${HPC_DUCKDB_LOG}/qk.log" 2>&1 &
 
-# Inicia o servidor da base em memoria (im)
-nohup bash -c "exec -a duckdb_im_keepalive sleep infinity | DUCKDB_THREADS_LIMIT='${HPC_DUCKDB_THREADS_LIMIT}' DUCKDB_MEMORY_LIMIT='${HPC_DUCKDB_IM_MEMORY_LIMIT}' '${HPC_DUCKDB_BIN}' -unsigned -init '${HPC_DUCKDB_SQL_STARTUP}' -cmd \"CREATE SECRET quack_hpc (TYPE quack, TOKEN getenv('DUCKDB_QUACK_TOKEN'))\" -cmd \"SELECT listen_url FROM quack_serve('quack:localhost:${HPC_DUCKDB_IM_PORT}', secret = 'quack_hpc')\"" > "${HPC_DUCKDB_LOG}/im.log" 2>&1 & echo "im iniciado (porta ${HPC_DUCKDB_IM_PORT})"
+# Informa o inicio do servidor qk
+echo "qk iniciado (porta ${HPC_DUCKDB_QK_PORT})"
+
+# Inicia o servidor da base em memoria (im) em segundo plano
+nohup bash -c "exec -a duckdb_im_keepalive sleep infinity | \
+  DUCKDB_THREADS_LIMIT='${HPC_DUCKDB_THREADS_LIMIT}' \
+  DUCKDB_MEMORY_LIMIT='${HPC_DUCKDB_IM_MEMORY_LIMIT}' \
+  '${HPC_DUCKDB_BIN}' -unsigned -init '${HPC_DUCKDB_SQL_STARTUP}' \
+  -cmd \"CREATE SECRET quack_hpc (TYPE quack, TOKEN getenv('DUCKDB_QUACK_TOKEN'))\" \
+  -cmd \"SELECT listen_url FROM quack_serve('quack:localhost:${HPC_DUCKDB_IM_PORT}', secret = 'quack_hpc')\"" \
+  > "${HPC_DUCKDB_LOG}/im.log" 2>&1 &
+
+# Informa o inicio do servidor im
+echo "im iniciado (porta ${HPC_DUCKDB_IM_PORT})"
 
 # ──────────────────────────────────────────────────────────────────────────────────────────────────
 # STATUS
